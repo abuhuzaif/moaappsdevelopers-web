@@ -37,7 +37,7 @@ const DESCRIPTION_COLORS = [
 // 3-step wizard. Firestore schema is unchanged, so the Flutter app,
 // security rules and the Make/FB auto-posting keep working as before.
 const STEPS = ["Category", "Details", "Contact"] as const;
-const PRICE_NOTE_CHIPS = ["per month", "per 3 months", "per 6 months", "per year", "Fixed price"];
+const PRICE_NOTE_CHIPS = ["per hour", "per month", "per 3 months", "per 6 months", "per year", "Fixed price"];
 
 // Browser-only helpers: draft autosave + remembering city/phone for next time.
 const DRAFT_KEY = "mk_post_draft";
