@@ -50,6 +50,51 @@ export default async function RestaurantsDirectoryPage() {
       <style
         dangerouslySetInnerHTML={{
           __html: `
+            .rd-topbar {
+              width: 100%;
+              background: #07122a;
+              border-bottom: 1px solid rgba(246,185,31,0.35);
+            }
+            .rd-topbar-inner {
+              max-width: 1400px;
+              margin: 0 auto;
+              padding: 10px 20px;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 12px;
+            }
+            .rd-brand {
+              display: inline-flex;
+              align-items: center;
+              gap: 10px;
+              text-decoration: none;
+              color: #fff;
+              font-weight: 900;
+              font-size: 17px;
+              letter-spacing: 0.2px;
+            }
+            .rd-brand img { width: 36px; height: 36px; border-radius: 50%; display: block; }
+            .rd-brand b { color: #f6b91f; }
+            .rd-home-btn {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              padding: 8px 16px;
+              border-radius: 999px;
+              background: #f6b91f;
+              color: #0C1730;
+              font-weight: 800;
+              font-size: 13.5px;
+              text-decoration: none;
+              white-space: nowrap;
+              transition: transform 0.15s ease, box-shadow 0.15s ease;
+            }
+            .rd-home-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(246,185,31,0.35); }
+            @media (max-width: 480px) {
+              .rd-brand span { display: none; }
+              .rd-home-btn { padding: 7px 13px; font-size: 13px; }
+            }
             .rd-hero-band {
               width: 100%;
               background: linear-gradient(135deg, #07122a 0%, #0d1f45 100%);
@@ -185,6 +230,18 @@ export default async function RestaurantsDirectoryPage() {
           `,
         }}
       />
+
+      {/* Top bar: logo + Back to Home, so visitors can always return to the homepage */}
+      <nav className="rd-topbar" aria-label="MYKSA Connect">
+        <div className="rd-topbar-inner">
+          <a href="/" className="rd-brand" aria-label="MYKSA Connect home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/ksa-logo.png" alt="" width={36} height={36} />
+            <span>MYKSA <b>Connect</b></span>
+          </a>
+          <a href="/" className="rd-home-btn">← Back to Home</a>
+        </div>
+      </nav>
 
       <div className="rd-hero-band">
         <div className="rd-hero-wrap">

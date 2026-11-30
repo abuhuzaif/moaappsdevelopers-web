@@ -76,6 +76,38 @@ const CATEGORY_CARD_STYLES: Record<string, { bg: string; border: string; iconBg:
 
 type SortMode = "newest" | "price_low" | "price_high";
 
+// Homepage "what are you looking for?" buttons — one tap shows only that kind of ad.
+const INTENTS = [
+  { icon: "🏠", label: "Room / Flat", category: "Housing" },
+  { icon: "💼", label: "Job", category: "Jobs" },
+  { icon: "🛠️", label: "Service", category: "Services" },
+  { icon: "🚗", label: "Car", category: "Car" },
+  { icon: "🛍️", label: "Buy & Sell", category: "Buy & Sell" },
+  { icon: "🍽️", label: "Restaurant menu", href: "/restaurants" },
+] as const;
+
+// Order of the category rows on the homepage (only rows that have ads are shown).
+const SECTION_ORDER = ["Housing", "Jobs", "Services", "Car", "Buy & Sell", "Household", "Electronics", "Classifieds", "Community"];
+const SECTION_TITLES: Record<string, string> = {
+  Housing: "Rooms & Flats",
+  Jobs: "Jobs",
+  Services: "Services",
+  Car: "Cars",
+  "Buy & Sell": "Buy & Sell",
+  Household: "Household",
+  Electronics: "Electronics",
+  Classifieds: "Classifieds",
+  Community: "Community",
+};
+const ROW_SIZE = 8;
+
+/** Job ads posted under Classifieds › Jobs are shown in the Jobs row. */
+function sectionOf(l: Listing): string {
+  const sub = String((l as Listing & { subCategory?: string }).subCategory ?? "");
+  if (l.category === "Classifieds" && /job/i.test(sub)) return "Jobs";
+  return l.category;
+}
+
 // MYKSA Connect social pages — shown in the footer and sent to Google (Organization sameAs)
 const SOCIAL_LINKS = [
   {
@@ -152,6 +184,8 @@ export default function KsaConnectPage() {
   const SHOW_EXTRA_CITIES = false;
   const [showAllCities, setShowAllCities] = useState(false);
   const [blogPosts, setBlogPosts] = useState<{ slug: string; title: string; description: string }[]>([]);
+  // Homepage shows ads grouped by category; this switches to the old single grid.
+  const [mixedView, setMixedView] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -205,7 +239,7 @@ export default function KsaConnectPage() {
     const term = search.trim().toLowerCase();
     const data = listings.filter((l) => {
       const cityMatch = cities.size === 0 || cities.has(l.city);
-      const categoryMatch = categories.size === 0 || categories.has(l.category);
+      const categoryMatch = categories.size === 0 || categories.has(l.category) || categories.has(sectionOf(l));
       const rawListing = l as Listing & { subcategory?: string; subCategory?: string; sub_category?: string };
       const listingSubcategory = String(rawListing.subcategory ?? rawListing.subCategory ?? rawListing.sub_category ?? "").trim().toLowerCase();
       const subcategoryMatch = selectedSubcategories.size === 0 || Array.from(selectedSubcategories).some((value) => value.toLowerCase() === listingSubcategory);
@@ -220,6 +254,68 @@ export default function KsaConnectPage() {
       return sort === "price_low" ? ap - bp : bp - ap;
     });
   }, [listings, cities, categories, selectedSubcategories, search, sort]);
+
+  // Ads grouped by category for the homepage rows (newest first in each row).
+  const sections = useMemo(() => {
+    const m = new Map<string, Listing[]>();
+    for (const l of listings) {
+      const key = sectionOf(l);
+      if (!m.has(key)) m.set(key, []);
+      m.get(key)!.push(l);
+    }
+    const keys = [...SECTION_ORDER, ...Array.from(m.keys()).filter((k) => !SECTION_ORDER.includes(k))];
+    return keys.filter((k) => m.has(k)).map((k) => ({ key: k, ads: m.get(k)! }));
+  }, [listings]);
+
+  const showSections = !hasActiveFilters && !mixedView && sort === "newest";
+
+  const pickCategory = (category: string) => {
+    setCategories(new Set([category]));
+    setSelectedSubcategories(new Set());
+    setMixedView(false);
+    document.getElementById("listings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const renderCard = (l: Listing, inRow = false) => {
+    const style = CATEGORY_CARD_STYLES[sectionOf(l)] ?? CATEGORY_CARD_STYLES.Classifieds;
+    return (
+      <div
+        className={`listing-card${inRow ? " mk-row-card" : ""}`}
+        key={l.id}
+        style={{ display: "flex", flexDirection: "column", background: "#ffffff", border: "1.5px solid #9db9ac", borderTop: `4px solid ${style.border}`, boxShadow: "0 4px 14px rgba(0,55,43,.08)" }}
+      >
+        <div style={{ position: "relative" }} className="listing-image">
+          {l.imageUrls?.[0] ? (
+            <Image src={l.imageUrls[0]} alt={l.title} fill sizes="(max-width: 640px) 50vw, 280px" style={{ objectFit: "cover" }} />
+          ) : (
+            <div className="listing-image-empty" style={{ width: "100%", height: "100%" }} />
+          )}
+          {l.createdAt && <span className="date-badge">{timeAgo(l.createdAt)}</span>}
+          <button className="heart-btn" aria-label="Save listing" title="Save listing">🤍</button>
+        </div>
+        <div className="listing-body" style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <span
+            className="mk-cat-pill"
+            style={{ background: style.bg, color: style.accent, borderColor: style.border }}
+          >
+            {CATEGORY_ICONS[sectionOf(l)] ?? "🏷️"} {sectionOf(l) === "Car" ? "Cars" : sectionOf(l)}
+          </span>
+          <p className="listing-title">{l.title}</p>
+          <p className="listing-price">{formattedPrice(l)}</p>
+          <p className="listing-location">{[l.city, l.location].filter(Boolean).join(" · ")}</p>
+          <div style={{ marginTop: "auto", paddingTop: 12 }}>
+            <a
+              href={`/ksa-connect/${l.id}`}
+              aria-label={`View details: ${l.title}`}
+              style={{ display: "block", textAlign: "center", padding: "9px 0", borderRadius: 8, background: "#005744", color: "#ffffff", fontSize: 13, fontWeight: 700, textDecoration: "none" }}
+            >
+              View Details
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const featured = listings.filter((l) => Boolean((l as Listing & { featured?: boolean }).featured)).slice(0, 6);
 
@@ -349,6 +445,25 @@ export default function KsaConnectPage() {
 
       <main className="mk-main">
         <style>{`
+          /* Homepage: "what are you looking for?" + category rows */
+          .mk-intent { margin: 0 0 18px; }
+          .mk-intent h3 { margin: 0 0 10px; font-size: 17px; font-weight: 900; color: #0C1730; }
+          .mk-intent-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+          .mk-intent-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 74px; padding: 10px 6px; border-radius: 14px; border: 1.5px solid #cfe0d8; background: #fff; color: #0C1730; font-size: 13.5px; font-weight: 800; text-decoration: none; cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; }
+          .mk-intent-btn span { font-size: 24px; line-height: 1; }
+          .mk-intent-btn:hover { transform: translateY(-2px); border-color: #E8B84B; box-shadow: 0 8px 18px rgba(12,23,48,.08); }
+          @media (max-width: 720px) { .mk-intent-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+          .mk-row { margin: 0 0 26px; }
+          .mk-row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; }
+          .mk-row-head h3 { margin: 0; font-size: 17px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+          .mk-row-head h3 small { font-size: 12px; font-weight: 800; opacity: .75; }
+          .mk-row-head button { border: 0; background: transparent; font-weight: 800; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+          .mk-row-scroll { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+          .mk-row-scroll .mk-row-card { flex: 0 0 220px; scroll-snap-align: start; }
+          @media (max-width: 640px) { .mk-row-scroll .mk-row-card { flex-basis: 70%; } }
+          .mk-cat-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; margin: 0 0 6px; border: 1px solid; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+          .mk-view-toggle { display: block; margin: 4px auto 0; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #005744; background: #fff; color: #005744; font-weight: 800; font-size: 13.5px; cursor: pointer; }
+
           /* Social icons (final CTA + footer) */
           .mk-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
           .mk-social-btn {
@@ -940,8 +1055,25 @@ export default function KsaConnectPage() {
               <div className="filter-group"><p className="filter-group-title">Category</p>{CATEGORIES.map((c) => <label className={`checkbox-row${categories.has(c) ? " checkbox-row-active" : ""}`} key={c}><input type="checkbox" checked={categories.has(c)} onChange={() => { toggle(categories, setCategories, c); setSelectedSubcategories(new Set()); }} /><span className="checkbox-icon">{CATEGORY_ICONS[c]}</span>{c}</label>)}</div>
             </aside>
             <div className="listings-main">
+              {!hasActiveFilters && (
+                <div className="mk-intent">
+                  <h3>What are you looking for?</h3>
+                  <div className="mk-intent-row">
+                    {INTENTS.map((it) =>
+                      "href" in it ? (
+                        <a key={it.label} href={it.href} className="mk-intent-btn"><span aria-hidden="true">{it.icon}</span>{it.label}</a>
+                      ) : (
+                        <button key={it.label} type="button" className="mk-intent-btn" onClick={() => pickCategory(it.category)}><span aria-hidden="true">{it.icon}</span>{it.label}</button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+              {hasActiveFilters && categories.size > 0 && (
+                <button className="mk-view-toggle" style={{ margin: "0 0 14px" }} onClick={clearAll}>← All categories</button>
+              )}
               <div className="listings-topbar"><input className="search-input" type="text" placeholder="Search listings by title…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 180 }} /><select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}><option value="newest">Newest first</option><option value="price_low">Price: Low to High</option><option value="price_high">Price: High to Low</option></select><a href="/ksa-connect/post" className="mk-btn mk-btn-gold listings-post-btn">＋ Post an Ad</a></div>
-              {!loading && !error && (
+              {!loading && !error && !showSections && (
                 <p className="results-count">
                   Showing {filtered.length} of {listings.length} listing{listings.length === 1 ? "" : "s"}
                   {regionSelected && <> in <strong>{regionSelected.label} Region</strong></>}
@@ -954,37 +1086,39 @@ export default function KsaConnectPage() {
               {loading && <div className="listing-grid" style={{ margin: "20px 0 0" }}>{Array.from({ length: 6 }).map((_, i) => <div className="skeleton-card" key={i}><div className="skeleton skeleton-image" /><div className="skeleton-body"><div className="skeleton skeleton-line" style={{ width: "80%" }} /><div className="skeleton skeleton-line" style={{ width: "50%" }} /><div className="skeleton skeleton-line" style={{ width: "65%", marginBottom: 0 }} /></div></div>)}</div>}
               {error && <div className="empty-state" style={{ color: "#b91c1c" }}>Couldn&apos;t load listings: {error}<br /><span style={{ fontSize: 12 }}>(Check Firestore security rules and your .env.local Firebase config.)</span></div>}
               {!loading && !error && filtered.length === 0 && <div className="empty-state"><span className="empty-icon">🔍</span>No listings found. Try a different city, category, or search term.</div>}
-              {!loading && !error && filtered.length > 0 && (
-                <div className="listing-grid" style={{ margin: "20px 0 0" }}>
-                  {filtered.map((l) => (
-                    <div className="listing-card" key={l.id} style={{ display: "flex", flexDirection: "column", background: "#ffffff", border: "1.5px solid #9db9ac", boxShadow: "0 4px 14px rgba(0,55,43,.08)" }}>
-                      <div style={{ position: "relative" }} className="listing-image">
-                        {l.imageUrls?.[0] ? (
-                          <Image src={l.imageUrls[0]} alt={l.title} fill sizes="(max-width: 640px) 50vw, 280px" style={{ objectFit: "cover" }} />
-                        ) : (
-                          <div className="listing-image-empty" style={{ width: "100%", height: "100%" }} />
-                        )}
-                        {l.createdAt && <span className="date-badge">{timeAgo(l.createdAt)}</span>}
-                        <button className="heart-btn" aria-label="Save listing" title="Save listing">🤍</button>
-                      </div>
-                      <div className="listing-body" style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-                        <p className="listing-category-tag">{l.category}</p>
-                        <p className="listing-title">{l.title}</p>
-                        <p className="listing-price">{formattedPrice(l)}</p>
-                        <p className="listing-location">{l.city} · {l.location}</p>
-                        <div style={{ marginTop: "auto", paddingTop: 12 }}>
-                          <a
-                            href={`/ksa-connect/${l.id}`}
-                            aria-label={`View details: ${l.title}`}
-                            style={{ display: "block", textAlign: "center", padding: "9px 0", borderRadius: 8, background: "#005744", color: "#ffffff", fontSize: 13, fontWeight: 700, textDecoration: "none" }}
-                          >
-                            View Details
-                          </a>
+              {!loading && !error && showSections && sections.length > 0 && (
+                <div style={{ margin: "20px 0 0" }}>
+                  {sections.map(({ key, ads }) => {
+                    const st = CATEGORY_CARD_STYLES[key] ?? CATEGORY_CARD_STYLES.Classifieds;
+                    return (
+                      <div className="mk-row" key={key}>
+                        <div className="mk-row-head" style={{ background: st.bg, borderLeft: `5px solid ${st.border}` }}>
+                          <h3 style={{ color: st.accent }}>
+                            <span aria-hidden="true">{CATEGORY_ICONS[key] ?? "🏷️"}</span>
+                            {SECTION_TITLES[key] ?? key}
+                            <small>({ads.length})</small>
+                          </h3>
+                          {categoryPageByKey(key)?.slug ? (
+                            // Full category page: every ad of this category, not just the newest 60
+                            <a href={`/ksa-connect/category/${categoryPageByKey(key)!.slug}`} style={{ color: st.accent, fontWeight: 800, fontSize: 13.5, textDecoration: "none", whiteSpace: "nowrap" }}>View all →</a>
+                          ) : (
+                            <button style={{ color: st.accent }} onClick={() => pickCategory(key)}>View all →</button>
+                          )}
                         </div>
+                        <div className="mk-row-scroll">{ads.slice(0, ROW_SIZE).map((l) => renderCard(l, true))}</div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
+                  <button className="mk-view-toggle" onClick={() => setMixedView(true)}>Show all ads together ↓</button>
                 </div>
+              )}
+              {!loading && !error && !showSections && filtered.length > 0 && (
+                <div className="listing-grid" style={{ margin: "20px 0 0" }}>
+                  {filtered.map((l) => renderCard(l))}
+                </div>
+              )}
+              {!loading && !error && mixedView && !hasActiveFilters && (
+                <button className="mk-view-toggle" style={{ marginTop: 18 }} onClick={() => { setMixedView(false); document.getElementById("listings")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>↑ Show ads by category</button>
               )}
             </div>
           </div>
