@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
-import PopularPdfTools from "@/app/components/PopularPdfTools";
 import RestaurantSpotlight from "@/app/components/RestaurantSpotlight";
 import { collection, getDocs, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db, signInWithGoogle, signOutUser } from "@/lib/firebase";
@@ -25,14 +24,30 @@ const CITY_OPTIONS = [
 const CATEGORIES = ["Housing", "Car", "Household", "Buy & Sell", "Services", "Electronics", "Jobs", "Community", "Classifieds"];
 const TRENDING_KEYWORDS = ["Villa", "Apartment", "Toyota", "iPhone", "Sofa Set", "Driver", "Room Rent", "Labour", "Furniture"];
 
+// Only the tools expats need most are shown on the homepage; everything else
+// (PDF, GIS, converters, other calculators) lives on /tools ("Explore All Tools").
 const EXPAT_TOOLS = [
-  ["📅", "Iqama Expiry Calculator", "Check your Iqama expiry date", "/tools/iqama-expiry-calculator/"],
-  ["🔄", "Hijri / Gregorian Converter", "Convert dates instantly", "/tools/hijri-gregorian-converter/"],
-  ["💰", "Salary Calculator", "Monthly & yearly salary", "/tools/salary-calculator/"],
-  ["💱", "SAR Currency Converter", "SAR to INR, PKR & more", "/tools/sar-currency-converter/"],
-  ["🏠", "Rent Split Calculator", "Split rent with roommates", "/tools/rent-split-calculator/"],
-  ["📅", "Days Between Dates", "Calculate the days between two dates", "/tools/days-between-dates/"],
+  ["eos", "End of Service Calculator", "Your Saudi end-of-service (gratuity) amount", "/tools/end-of-service-calculator/"],
+  ["settle", "Final Settlement Calculator", "Salary, leave & EOSB when you leave a job", "/tools/final-settlement-calculator/"],
+  ["iqama", "Iqama Expiry Calculator", "Check your Iqama expiry date", "/tools/iqama-expiry-calculator/"],
+  ["fx", "SAR Currency Converter", "SAR to INR, PKR, BDT & more", "/tools/sar-currency-converter/"],
+  ["ot", "Overtime Calculator", "Overtime pay from basic salary & hours", "/tools/overtime-calculator/"],
+  ["gosi", "GOSI Calculator", "Employee & employer GOSI share", "/tools/gosi-calculator/"],
+  ["rent", "Rent Split Calculator", "Split rent & bills with roommates", "/tools/rent-split-calculator/"],
+  ["rec", "Screen Recorder", "Record your screen & voice — free", "/tools/screen-recorder/"],
 ] as const;
+
+// White line icons on a colour gradient — look the same on every device (emoji differ on Windows).
+const TOOL_ICONS: Record<string, { bg: string; glow: string; svg: ReactNode }> = {
+  eos: { bg: "linear-gradient(135deg,#6366F1,#2563EB)", glow: "rgba(37,99,235,.35)", svg: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></> },
+  settle: { bg: "linear-gradient(135deg,#10B981,#047857)", glow: "rgba(4,120,87,.35)", svg: <><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></> },
+  iqama: { bg: "linear-gradient(135deg,#F59E0B,#D97706)", glow: "rgba(217,119,6,.35)", svg: <><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="8" cy="11" r="2" /><path d="M14 10h4M14 14h4M5 16.5c.6-1.3 1.7-2 3-2s2.4.7 3 2" /></> },
+  fx: { bg: "linear-gradient(135deg,#A855F7,#7C3AED)", glow: "rgba(124,58,237,.35)", svg: <><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></> },
+  ot: { bg: "linear-gradient(135deg,#F43F5E,#E11D48)", glow: "rgba(225,29,72,.35)", svg: <><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></> },
+  gosi: { bg: "linear-gradient(135deg,#14B8A6,#0F766E)", glow: "rgba(15,118,110,.35)", svg: <><path d="M3 22h18" /><path d="M6 18v-7M10 18v-7M14 18v-7M18 18v-7" /><path d="m12 2 8 5H4z" /></> },
+  rent: { bg: "linear-gradient(135deg,#FB923C,#EA580C)", glow: "rgba(234,88,12,.35)", svg: <><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></> },
+  rec: { bg: "linear-gradient(135deg,#EC4899,#BE185D)", glow: "rgba(190,24,93,.35)", svg: <><path d="m22 8-6 4 6 4V8Z" /><rect x="2" y="6" width="14" height="12" rx="2" /></> },
+};
 
 // Keep only the nine actual top-level categories from the Post a Listing form.
 // Subcategories such as Mobiles, Furniture, Driver/Labour and Umrah Packages remain
@@ -445,6 +460,31 @@ export default function KsaConnectPage() {
 
       <main className="mk-main">
         <style>{`
+          /* Key expat tools on the homepage */
+          .mk-keytools { display: block; margin: 18px 0; padding: 20px; background: #fff; border: 1px solid #e6e1d4; border-top: 4px solid #E8B84B; border-radius: 18px; box-shadow: 0 10px 28px rgba(12,23,48,.06); }
+          .mk-keytools-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+          .mk-keytools-badge { display: inline-block; font-size: 11px; font-weight: 900; letter-spacing: .06em; color: #8A5A00; background: #FFF4D6; border: 1px solid #F1D48A; padding: 4px 10px; border-radius: 999px; }
+          .mk-keytools h2 { margin: 8px 0 4px; font-size: clamp(20px, 2.2vw, 26px); font-weight: 900; color: #0C1730; }
+          .mk-keytools-head p { margin: 0; font-size: 13.5px; color: #5b6472; max-width: 620px; }
+          .mk-keytools-all { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; padding: 10px 16px; border-radius: 14px; background: #005744; color: #fff; text-decoration: none; font-weight: 900; font-size: 14px; }
+          .mk-keytools-all small { grid-column: 1 / -1; font-weight: 600; font-size: 11px; opacity: .85; }
+          .mk-keytools-all:hover { background: #004637; }
+          .mk-keytools-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+          @media (max-width: 980px) { .mk-keytools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+          @media (max-width: 520px) { .mk-keytools-grid { grid-template-columns: 1fr; } .mk-keytools { padding: 14px; } }
+          .mk-keytool { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; border-radius: 12px; border: 1px solid; border-left-width: 4px; text-decoration: none; color: #0C1730; transition: transform .15s, box-shadow .15s; }
+          .mk-keytool:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(12,23,48,.08); }
+          .mk-keytool-icon { display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; border-radius: 13px; transition: transform .2s ease; }
+          .mk-keytool:hover .mk-keytool-icon { transform: scale(1.08) rotate(-4deg); }
+          .mk-keytool-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+          .mk-keytool strong { font-size: 13.5px; font-weight: 800; line-height: 1.25; }
+          .mk-keytool small { font-size: 11.5px; color: #5b6472; line-height: 1.3; margin-top: 2px; }
+          .mk-keytool > b { font-size: 16px; }
+          .mk-keytool-0 { background: #EEF5FF; border-color: #3B82F6; } .mk-keytool-0 > b { color: #1D4ED8; }
+          .mk-keytool-1 { background: #ECFBF3; border-color: #22A06B; } .mk-keytool-1 > b { color: #0E6B45; }
+          .mk-keytool-2 { background: #FFF8E6; border-color: #E5A400; } .mk-keytool-2 > b { color: #8A5A00; }
+          .mk-keytool-3 { background: #F5EEFF; border-color: #8B5CF6; } .mk-keytool-3 > b { color: #6D28D9; }
+
           /* Homepage: "what are you looking for?" + category rows */
           .mk-intent { margin: 0 0 18px; }
           .mk-intent h3 { margin: 0 0 10px; font-size: 17px; font-weight: 900; color: #0C1730; }
@@ -793,41 +833,23 @@ export default function KsaConnectPage() {
           <b style={{ whiteSpace: "nowrap", fontSize: 13, color: "#b91c1c", background: "#fff", padding: "6px 12px", borderRadius: 999 }}>Read more →</b>
         </a>
 
-        <PopularPdfTools />
-
-        <section className="mk-tools-strip mk-tools-showcase" aria-labelledby="expat-tools-title">
-          <div className="mk-tools-showcase-head">
-            <div className="mk-tools-showcase-copy">
-              <div className="mk-tools-badge">🧰 &nbsp; 25+ FREE ESSENTIAL TOOLS</div>
-              <p className="mk-strip-kicker">💼 Professional Tools</p>
-              <h2 id="expat-tools-title">Work, Salary &amp; Business Tools</h2>
-              <p className="mk-tools-showcase-desc">
-                One place for everyday Saudi expat needs — Iqama, salary, currency, HR, travel, rent and professional tools.
-              </p>
-              <div className="mk-tools-quick-tags" aria-label="Tool categories">
-                <span>🪪 Iqama</span>
-                <span>💰 Salary</span>
-                <span>💱 Currency</span>
-                <span>⏱️ Work &amp; HR</span>
-                <span>🗺️ GIS</span>
-              </div>
+        {/* Key expat tools — self-contained styles (the old .mk-tools-strip is hidden in globals.css) */}
+        <section className="mk-keytools" aria-labelledby="expat-tools-title">
+          <div className="mk-keytools-head">
+            <div>
+              <span className="mk-keytools-badge">⭐ MOST USED BY EXPATS</span>
+              <h2 id="expat-tools-title">Salary, Iqama &amp; Money Tools</h2>
+              <p>End of service, final settlement, Iqama, GOSI and SAR currency — free calculators every expat in Saudi Arabia needs.</p>
             </div>
-
-            <a href="/tools/" className="mk-tools-explore-cta">
-              <span className="mk-tools-cta-icon">🧰</span>
-              <span>
-                <strong>Explore All Tools</strong>
-                <small>25+ useful calculators &amp; tools</small>
-              </span>
-              <b aria-hidden="true">→</b>
-            </a>
+            <a href="/tools/" className="mk-keytools-all">Explore All Tools <b aria-hidden="true">→</b><small>PDF, GIS, converters &amp; 40+ more</small></a>
           </div>
-
-          <div className="mk-tools-grid">
-            {EXPAT_TOOLS.map(([icon, title, description, href]) => (
-              <a key={href} href={href} className="mk-tool-card">
-                <span className="mk-tool-icon" aria-hidden="true">{icon}</span>
-                <span><strong>{title}</strong><small>{description}</small></span>
+          <div className="mk-keytools-grid">
+            {EXPAT_TOOLS.map(([icon, title, description, href], i) => (
+              <a key={href} href={href} className={`mk-keytool mk-keytool-${i % 4}`}>
+                <span className="mk-keytool-icon" aria-hidden="true" style={{ background: TOOL_ICONS[icon].bg, boxShadow: `0 6px 14px ${TOOL_ICONS[icon].glow}` }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{TOOL_ICONS[icon].svg}</svg>
+                </span>
+                <span className="mk-keytool-text"><strong>{title}</strong><small>{description}</small></span>
                 <b aria-hidden="true">→</b>
               </a>
             ))}
