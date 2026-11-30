@@ -1,15 +1,15 @@
-// ── Cities grouped by region ─────────────────────────────────
+// â”€â”€ Cities grouped by region â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Ads store just the city name, so adding a city here makes it available
 // everywhere (post form, filters, city pages). Keep spellings identical in
 // the Flutter app (lib/theme/city_manager.dart).
 export type Region = { key: string; label: string; labelAr: string; emoji: string; cities: string[] };
 
 export const REGIONS: Region[] = [
-  { key: "Central", label: "Central", labelAr: "الوسطى", emoji: "🏙️", cities: ["Riyadh", "Al Kharj", "Buraydah"] },
-  { key: "Eastern", label: "Eastern", labelAr: "الشرقية", emoji: "🌊", cities: ["Dammam", "Khobar", "Jubail", "Dhahran", "Al Ahsa"] },
-  { key: "Western", label: "Western", labelAr: "الغربية", emoji: "🕋", cities: ["Jeddah", "Makkah", "Madinah", "Yanbu", "Taif"] },
-  { key: "Southern", label: "Southern", labelAr: "الجنوبية", emoji: "⛰️", cities: ["Abha", "Khamis Mushait", "Jazan", "Najran"] },
-  { key: "Northern", label: "Northern", labelAr: "الشمالية", emoji: "🏜️", cities: ["Tabuk", "Hail"] },
+  { key: "Central", label: "Central", labelAr: "Ø§Ù„ÙˆØ³Ø·Ù‰", emoji: "ðŸ™ï¸", cities: ["Riyadh", "Al Kharj", "Buraydah"] },
+  { key: "Eastern", label: "Eastern", labelAr: "Ø§Ù„Ø´Ø±Ù‚ÙŠØ©", emoji: "ðŸŒŠ", cities: ["Dammam", "Khobar", "Jubail", "Dhahran", "Al Ahsa"] },
+  { key: "Western", label: "Western", labelAr: "Ø§Ù„ØºØ±Ø¨ÙŠØ©", emoji: "ðŸ•‹", cities: ["Jeddah", "Makkah", "Madinah", "Yanbu", "Taif"] },
+  { key: "Southern", label: "Southern", labelAr: "Ø§Ù„Ø¬Ù†ÙˆØ¨ÙŠØ©", emoji: "â›°ï¸", cities: ["Abha", "Khamis Mushait", "Jazan", "Najran"] },
+  { key: "Northern", label: "Northern", labelAr: "Ø§Ù„Ø´Ù…Ø§Ù„ÙŠØ©", emoji: "ðŸœï¸", cities: ["Tabuk", "Hail"] },
 ];
 
 export const CITIES: string[] = REGIONS.flatMap((r) => r.cities);
@@ -19,21 +19,21 @@ export function regionOfCity(city: string | null | undefined): Region | undefine
   return REGIONS.find((r) => r.cities.includes(city));
 }
 
-/** URL slug for a city: "Al Kharj" → "al-kharj", "Riyadh" → "riyadh". */
+/** URL slug for a city: "Al Kharj" â†’ "al-kharj", "Riyadh" â†’ "riyadh". */
 export function citySlug(city: string): string {
   return city.toLowerCase().replace(/\s+/g, "-");
 }
 
 export const CATEGORIES = [
-  { key: "Housing", label: "Housing", emoji: "🏠" },
-  { key: "Car", label: "Car", emoji: "🚗" },
-  { key: "Household", label: "Household", emoji: "🛋️" },
-  { key: "Buy & Sell", label: "Buy & Sell", emoji: "🛍️" },
-  { key: "Electronics", label: "Electronics", emoji: "💻" },
-  { key: "Services", label: "Services", emoji: "🔧" },
-  { key: "Jobs", label: "Jobs", emoji: "💼" },
-  { key: "Community", label: "Community", emoji: "👥" },
-  { key: "Classifieds", label: "Classifieds", emoji: "📋" },
+  { key: "Housing", label: "Housing", emoji: "ðŸ " },
+  { key: "Car", label: "Car", emoji: "ðŸš—" },
+  { key: "Household", label: "Household", emoji: "ðŸ›‹ï¸" },
+  { key: "Buy & Sell", label: "Buy & Sell", emoji: "ðŸ›ï¸" },
+  { key: "Electronics", label: "Electronics", emoji: "ðŸ’»" },
+  { key: "Services", label: "Services", emoji: "ðŸ”§" },
+  { key: "Jobs", label: "Jobs", emoji: "ðŸ’¼" },
+  { key: "Community", label: "Community", emoji: "ðŸ‘¥" },
+  { key: "Classifieds", label: "Classifieds", emoji: "ðŸ“‹" },
 ];
 
 export const SUB_CATEGORIES: Record<string, string[]> = {
@@ -81,6 +81,7 @@ export const SUB_CATEGORIES: Record<string, string[]> = {
     "Relocation",
     "Movers & Packers",
     "Cargo",
+    "Other",
   ],
   Jobs: [
     "Driver",
