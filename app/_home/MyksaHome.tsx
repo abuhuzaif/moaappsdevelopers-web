@@ -501,6 +501,15 @@ export default function KsaConnectPage() {
           .mk-row-scroll { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
           .mk-row-scroll .mk-row-card { flex: 0 0 220px; scroll-snap-align: start; }
           @media (max-width: 640px) { .mk-row-scroll .mk-row-card { flex-basis: 70%; } }
+          /* Mobile: the filter sidebar stacks above the ads, and align-items:flex-start made the
+             ads column as wide as all 8 cards of a row (long one-line titles), so the page
+             spilled off the right edge. Stretch it to the screen width instead. */
+          @media (max-width: 820px) {
+            .mk-listings-area .listings-layout { align-items: stretch; }
+            .mk-listings-area .listings-main { width: 100%; }
+          }
+          .mk-row-scroll { max-width: 100%; }
+          .mk-row-scroll .mk-row-card { min-width: 0; }
           .mk-cat-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; margin: 0 0 6px; border: 1px solid; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
           .mk-view-toggle { display: block; margin: 4px auto 0; padding: 10px 18px; border-radius: 999px; border: 1.5px solid #005744; background: #fff; color: #005744; font-weight: 800; font-size: 13.5px; cursor: pointer; }
 
