@@ -7,6 +7,7 @@ import { categoryPageBySlug, type CategoryPage } from "@/lib/categoryPages";
 import { formattedPrice, type Listing } from "@/lib/types";
 import KsaBrandHeader from "@/components/ksa/KsaBrandHeader";
 import { AdGrid, CategoryTiles, LandingStyles, type LandingAd } from "@/components/ksa/LandingParts";
+import MoreAds, { MoreAdsStyles } from "@/components/ksa/MoreAds";
 
 // All-Saudi category page: /ksa-connect/category/jobs → "Jobs in Saudi Arabia".
 // Server-rendered so Google sees the ads; links on to each city's page for this category.
@@ -97,6 +98,7 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <div className="ksa-land">
       <LandingStyles />
+      <MoreAdsStyles />
       <KsaBrandHeader
         title={`${page.emoji} ${page.title(COUNTRY)}`}
         intro={page.intro(COUNTRY)}
@@ -129,11 +131,7 @@ export default async function CategoryPage({ params }: Props) {
                 {all.length} live {all.length === 1 ? "ad" : "ads"} across Saudi Arabia · newest first
               </p>
               <AdGrid ads={ads} />
-              {all.length > ads.length && (
-                <p style={{ textAlign: "center", fontSize: 13.5, color: "#6B7280", marginTop: 16 }}>
-                  Showing the newest {ads.length}. Choose a city above to see all {page.key.toLowerCase()} ads there.
-                </p>
-              )}
+              <MoreAds ads={all.slice(ads.length)} />
             </>
           ) : (
             <p style={{ margin: 0, padding: "24px 8px", textAlign: "center", fontSize: 15 }}>

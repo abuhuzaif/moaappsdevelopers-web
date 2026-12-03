@@ -7,6 +7,7 @@ import { CATEGORY_PAGES } from "@/lib/categoryPages";
 import { formattedPrice, type Listing } from "@/lib/types";
 import KsaBrandHeader from "@/components/ksa/KsaBrandHeader";
 import { AdGrid, CategoryTiles, LandingStyles, type LandingAd } from "@/components/ksa/LandingParts";
+import MoreAds, { MoreAdsStyles } from "@/components/ksa/MoreAds";
 
 // City page: /ksa-connect/city/jubail → all ads in Jubail. (CityOverviewPage)
 // Same design as the category pages, and server-rendered so Google sees the ads.
@@ -91,6 +92,7 @@ export default async function CityPage({ params }: Props) {
   return (
     <div className="ksa-land">
       <LandingStyles />
+      <MoreAdsStyles />
       <KsaBrandHeader
         title={`📍 Classifieds in ${cityValue}`}
         intro={`Flats and rooms for rent, jobs, cars, services and more in ${cityValue} — posted by the local community. Contact sellers directly on call or WhatsApp.`}
@@ -110,11 +112,7 @@ export default async function CityPage({ params }: Props) {
                 {all.length} live {all.length === 1 ? "ad" : "ads"} in {cityValue} · newest first
               </p>
               <AdGrid ads={ads} />
-              {all.length > ads.length && (
-                <p style={{ textAlign: "center", fontSize: 13.5, color: "#6B7280", marginTop: 16 }}>
-                  Showing the newest {ads.length}. Choose a category above to see more.
-                </p>
-              )}
+              <MoreAds ads={all.slice(ads.length)} />
             </>
           ) : (
             <p style={{ margin: 0, padding: "24px 8px", textAlign: "center", fontSize: 15 }}>

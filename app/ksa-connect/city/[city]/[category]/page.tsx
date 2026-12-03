@@ -7,6 +7,7 @@ import { categoryPageBySlug, type CategoryPage } from "@/lib/categoryPages";
 import { formattedPrice, type Listing } from "@/lib/types";
 import KsaBrandHeader from "@/components/ksa/KsaBrandHeader";
 import { AdGrid, CategoryTiles, LandingStyles, type LandingAd } from "@/components/ksa/LandingParts";
+import MoreAds, { MoreAdsStyles } from "@/components/ksa/MoreAds";
 
 // City × category page: /ksa-connect/city/riyadh/jobs → "Jobs in Riyadh". (CityCategoryPage)
 // Server-rendered so Google sees the ads in the page HTML.
@@ -27,7 +28,7 @@ async function getAds(city: string, page: CategoryPage): Promise<{ ads: LandingA
   try {
     // Equality filters only — no composite index needed. Sorted newest-first here.
     const queries = [
-      query(collection(db, "listings"), where("city", "==", city), where("category", "==", page.key), where("status", "==", "active"), limit(100)),
+      query(collection(db, "listings"), where("city", "==", city), where("category", "==", page.key), where("status", "==", "active"), limit(300)),
       ...(page.extra ?? []).map((e) =>
         query(
           collection(db, "listings"),
@@ -35,7 +36,7 @@ async function getAds(city: string, page: CategoryPage): Promise<{ ads: LandingA
           where("category", "==", e.category),
           where("subCategory", "==", e.subCategory),
           where("status", "==", "active"),
-          limit(100),
+          limit(300),
         ),
       ),
     ];
@@ -117,6 +118,7 @@ export default async function CityCategoryPage({ params }: Props) {
     <div className="ksa-land">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }} />
       <LandingStyles />
+      <MoreAdsStyles />
       <KsaBrandHeader
         title={`${page.emoji} ${page.title(cityName)}`}
         intro={page.intro(cityName)}
@@ -141,9 +143,7 @@ export default async function CityCategoryPage({ params }: Props) {
                 {all.length} live {all.length === 1 ? "ad" : "ads"} in {cityName} · newest first
               </p>
               <AdGrid ads={ads} />
-              {all.length > ads.length && (
-                <p style={{ textAlign: "center", fontSize: 13.5, color: "#6B7280", marginTop: 16 }}>Showing the newest {ads.length}.</p>
-              )}
+              <MoreAds ads={all.slice(ads.length)} />
             </>
           ) : (
             <div style={{ padding: "24px 8px", textAlign: "center" }}>
