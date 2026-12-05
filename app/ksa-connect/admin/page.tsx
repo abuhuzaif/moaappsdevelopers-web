@@ -3,8 +3,9 @@
 // Admin dashboard: one place for every admin page + the outside tools used every day.
 // Add a card to SECTIONS to add a new admin page.
 
-import type { CSSProperties } from "react";
-import { signInWithGoogle, signOutUser } from "@/lib/firebase";
+import { useEffect, useState, type CSSProperties } from "react";
+import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { db, signInWithGoogle, signOutUser } from "@/lib/firebase";
 import { useAuth } from "@/lib/useAuth";
 import { isAdmin } from "@/lib/admin";
 
@@ -86,6 +87,8 @@ export default function AdminDashboard() {
         <button onClick={() => signOutUser()} style={btn("rgba(255,255,255,.14)")}>Sign out</button>
       </div>
 
+      <PostingSwitch email={user.email ?? ""} />
+
       {SECTIONS.map((s) => (
         <section key={s.title} style={{ marginBottom: 30 }}>
           <h2 style={{ fontSize: 18, margin: "0 0 12px" }}>{s.title}</h2>
@@ -109,6 +112,69 @@ export default function AdminDashboard() {
         </section>
       ))}
     </main>
+  );
+}
+
+/**
+ * Ad posting ON/OFF (maintenance). Writes settings/posting { open }.
+ * Firestore rules stop new ads from everyone except admins while open is false;
+ * the Post an Ad page shows a "paused" notice instead of the form.
+ */
+function PostingSwitch({ email }: { email: string }) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, "settings", "posting"),
+        (snap) => setOpen(!snap.exists() || snap.data().open !== false),
+        (e) => setErr(e.message),
+      ),
+    [],
+  );
+
+  async function toggle() {
+    if (open === null || saving) return;
+    const next = !open;
+    if (!next && !window.confirm("Pause ad posting for all users? (Admins and the Telegram bot can still post.)")) return;
+    setSaving(true);
+    setErr(null);
+    try {
+      await setDoc(doc(db, "settings", "posting"), { open: next, updatedAt: serverTimestamp(), updatedBy: email }, { merge: true });
+    } catch (e: any) {
+      setErr(e?.message ?? "Couldn't change the setting.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const paused = open === false;
+  return (
+    <section
+      style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap",
+        padding: "16px 18px", borderRadius: 16, marginBottom: 26,
+        background: paused ? "#fef2f2" : "#ecfdf3", border: `1.5px solid ${paused ? "#fca5a5" : "#86efac"}`,
+      }}
+    >
+      <div>
+        <div style={{ fontSize: 16, fontWeight: 900 }}>
+          📢 Ad posting:{" "}
+          {open === null ? "…" : paused ? <span style={{ color: "#b91c1c" }}>🔴 Paused (maintenance)</span> : <span style={{ color: "#15803d" }}>🟢 Open</span>}
+        </div>
+        <div style={{ fontSize: 12.5, color: "#5d6a68", marginTop: 3 }}>
+          {paused
+            ? "Users can't post new ads on the website or app. You (admin) and the Telegram bot still can. Edits still work."
+            : "Everyone can post new ads."}
+        </div>
+        {err && <div style={{ fontSize: 12.5, color: "#b91c1c", marginTop: 4 }}>{err}</div>}
+      </div>
+      <button onClick={toggle} disabled={open === null || saving} style={btn(paused ? "#15803d" : "#b91c1c")}>
+        {saving ? "Saving…" : paused ? "▶ Open posting" : "⏸ Pause posting"}
+      </button>
+    </section>
   );
 }
 

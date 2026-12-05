@@ -230,6 +230,14 @@ function PostListingForm() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMsg, setAiMsg] = useState<string | null>(null);
   const [posted, setPosted] = useState<PostedAd | null>(null);
+  // Maintenance switch (admin dashboard → settings/posting). null = still checking.
+  const [postingPaused, setPostingPaused] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    getDoc(doc(db, "settings", "posting"))
+      .then((s) => setPostingPaused(s.exists() && s.data().open === false))
+      .catch(() => setPostingPaused(false)); // can't read it → don't block (rules still protect)
+  }, []);
 
   // Tracks whether Title/Description currently came from our own draft
   // template (so switching sub-category keeps updating it) vs. the user
@@ -823,7 +831,9 @@ function PostListingForm() {
   const coverPhoto = existingImageUrls[0] ?? filePreviews[0] ?? null;
   const isJob = category === "Classifieds" && subCategory === "Jobs";
   const categoryInfo = CATEGORIES.find((c) => c.key === category);
-  const showForm = !posted && !loading && !editLoading && !notAuthorized && (!loadId || !!user);
+  // New ads and reposts stop while posting is paused; edits and admins carry on.
+  const blockedByPause = postingPaused === true && !editId && !adminPosting;
+  const showForm = !posted && !loading && !editLoading && !notAuthorized && (!loadId || !!user) && !blockedByPause;
 
   return (
     <div className="mk-page">
@@ -911,6 +921,31 @@ function PostListingForm() {
           )}
 
           {posted && <PostedScreen ad={posted} admin={adminPosting} />}
+
+          {!posted && !loading && blockedByPause && (
+            <div style={{ textAlign: "center", padding: "18px 4px" }}>
+              <div style={{ fontSize: 46, lineHeight: 1 }} aria-hidden>
+                🛠️
+              </div>
+              <h2 style={{ fontSize: 22, fontWeight: 850, color: "var(--mk-navy, #06172a)", margin: "12px 0 6px" }}>
+                New ad posting is paused for maintenance
+              </h2>
+              <p style={{ margin: "0 0 18px", color: "var(--text-muted)", fontSize: 14.5, lineHeight: 1.6 }}>
+                We&apos;re improving MYKSA Connect. Please check back in a few days.
+                <br />
+                You can still browse all ads, restaurant menus and free tools.
+              </p>
+              <a href="/ksa-connect" className="mk-btn mk-btn-gold" style={{ ...successBtn, maxWidth: 320, margin: "0 auto" }}>
+                Browse ads
+              </a>
+            </div>
+          )}
+
+          {showForm && postingPaused && adminPosting && !editId && (
+            <p style={{ ...hintBox, background: "#fef2f2", border: "1px solid #fca5a5", color: "#991b1b" }}>
+              Posting is paused for users (maintenance). You can still post as admin.
+            </p>
+          )}
 
           {showForm && (
             <form onSubmit={onFormSubmit} noValidate>
