@@ -17,7 +17,7 @@ import { phoneDisplay, phoneDigits } from "@/lib/contactPhone";
 const IS_KSA_CONNECT_SITE = process.env.NEXT_PUBLIC_SITE_MODE === "ksaconnect";
 
 // Brand logos for the "live in N places" box
-function BrandIcon({ name }: { name: "web" | "app" | "facebook" | "instagram" | "youtube" | "tiktok" }) {
+function BrandIcon({ name }: { name: "web" | "app" | "facebook" | "instagram" | "telegram" | "youtube" | "tiktok" }) {
   const size = 28;
   if (name === "web") {
     // eslint-disable-next-line @next/next/no-img-element
@@ -31,6 +31,14 @@ function BrandIcon({ name }: { name: "web" | "app" | "facebook" | "instagram" | 
           fill="#fff"
           d="M7.2 10.2h9.6v5.6c0 .5-.4.9-.9.9h-.7v2c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-2h-1.6v2c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-2h-.7c-.5 0-.9-.4-.9-.9v-5.6zm-1.4 0c.5 0 .9.4.9.9v3.6c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-3.6c0-.5.4-.9.9-.9zm12.4 0c.5 0 .9.4.9.9v3.6c0 .5-.4.9-.9.9s-.9-.4-.9-.9v-3.6c0-.5.4-.9.9-.9zM14.6 5.5l.8-1.4c.1-.1 0-.3-.1-.4-.1-.1-.3 0-.4.1l-.8 1.4c-.6-.3-1.3-.4-2.1-.4s-1.5.1-2.1.4l-.8-1.4c-.1-.1-.3-.2-.4-.1-.1.1-.2.3-.1.4l.8 1.4c-1.4.7-2.3 2-2.3 3.6h9.8c0-1.6-.9-2.9-2.3-3.6zM10 7.8a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zm4 0a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1z"
         />
+      </svg>
+    );
+  }
+  if (name === "telegram") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
+        <circle cx="12" cy="12" r="12" fill="#229ED9" />
+        <path fill="#fff" d="M5.4 11.7l11.6-4.5c.5-.2 1 .1.8.9l-2 9.3c-.1.6-.5.8-1.1.5l-3-2.2-1.4 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.4-3-.9c-.6-.2-.7-.6.2-.9z" />
       </svg>
     );
   }
@@ -474,10 +482,12 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                   💬 WhatsApp
                 </a>
               </div>
-              {/* Where this ad is live (website, app, Facebook, Instagram) */}
+              {/* Where this ad is live (website, app, Facebook, Instagram, Telegram) */}
               {(() => {
                 const fbPostId: string | undefined = (listing as any).fbPostId;
                 const igUrl: string | undefined = (listing as any).igPermalink;
+                // Set by the channelPostNewAd Cloud Function once the ad is in t.me/myksaconnect
+                const tgMessageId: number | undefined = (listing as any).tgMessageId;
                 const fbUrl = fbPostId
                   ? fbPostId.includes("_")
                     ? `https://www.facebook.com/${fbPostId.split("_")[0]}/posts/${fbPostId.split("_")[1]}`
@@ -489,6 +499,11 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                   { icon: "app" as const, name: "MYKSA-Connect app", href: "https://play.google.com/store/apps/details?id=com.riyadhconnect.riyadh_connect", done: true },
                   { icon: "facebook" as const, name: "Facebook", href: fbUrl, done: !!fbUrl },
                   { icon: "instagram" as const, name: "Instagram", href: igUrl ?? (fbUrl ? "https://www.instagram.com/myksaconnect" : undefined), done: !!igUrl || !!fbUrl },
+                  // Telegram channel: live with a link to the exact post; older ads (posted before the
+                  // channel existed) show a follow card instead.
+                  tgMessageId
+                    ? { icon: "telegram" as const, name: "Telegram", href: `https://t.me/myksaconnect/${tgMessageId}` as string | undefined, done: true }
+                    : { icon: "telegram" as const, name: "Telegram", href: "https://t.me/myksaconnect" as string | undefined, done: false, follow: true },
                   // Our channels — follow cards (ads are not auto-posted here, so they don't count as "live")
                   { icon: "youtube" as const, name: "YouTube", href: "https://www.youtube.com/@MYKSACONNECT" as string | undefined, done: false, follow: true },
                   { icon: "tiktok" as const, name: "TikTok", href: "https://www.tiktok.com/@moa70391" as string | undefined, done: false, follow: true },
@@ -607,7 +622,8 @@ function Linkified({ text }: { text: string }) {
             <a
               href={href}
               target={internal ? undefined : "_blank"}
-              rel={internal ? undefined : "noopener noreferrer"}
+              // Links typed by users: nofollow + ugc so Google gives them no SEO value (stops backlink spam)
+              rel={internal ? undefined : "nofollow ugc noopener noreferrer"}
               style={{ color: "#005744", fontWeight: 700, textDecoration: "underline", wordBreak: "break-all" }}
             >
               {url}
