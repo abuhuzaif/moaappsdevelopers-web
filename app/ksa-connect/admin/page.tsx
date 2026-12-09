@@ -19,6 +19,7 @@ const SECTIONS: { title: string; cards: Card[] }[] = [
       { icon: "🔳", title: "QR Generator", text: "QR codes for menus, ads & stickers", href: "/ksa-connect/admin/qr", color: "#0891b2" },
       { icon: "🍽️", title: "Restaurant Menus", text: "Edit digital menus & dishes", href: "/ksa-connect/admin/menu", color: "#ea580c" },
       { icon: "📝", title: "Blog", text: "Write & publish blog posts", href: "/ksa-connect/admin/blog", color: "#16a34a" },
+      { icon: "🤝", title: "Partners", text: "Premium partners for the Telegram bot", href: "/ksa-connect/admin/partners", color: "#b45309" },
       { icon: "➕", title: "Post an Ad", text: "Post a new listing", href: "/ksa-connect/post", color: "#005744" },
       { icon: "🏪", title: "Restaurants", text: "All live digital menus", href: "/restaurants", color: "#b45309" },
       { icon: "🧰", title: "Tools", text: "All free online tools", href: "/tools", color: "#2563eb" },
