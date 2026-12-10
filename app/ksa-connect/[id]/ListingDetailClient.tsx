@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { doc, deleteDoc, updateDoc, increment, onSnapshot } from "firebase/firestore";
@@ -113,6 +114,24 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
     } catch {}
   }, []);
   const [activeImage, setActiveImage] = useState(0);
+  // Click the photo → the complete photo, enlarged, in a popup over the page (page stays dimmed behind).
+  const [bigOpen, setBigOpen] = useState(false);
+  useEffect(() => {
+    if (!bigOpen) return;
+    const n = listing?.imageUrls?.length ?? 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBigOpen(false);
+      if (n > 1 && e.key === "ArrowRight") setActiveImage((i) => (i + 1) % n);
+      if (n > 1 && e.key === "ArrowLeft") setActiveImage((i) => (i - 1 + n) % n);
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [bigOpen, listing?.imageUrls?.length]);
   const [deleting, setDeleting] = useState(false);
 
   // Live listener: the page updates by itself when Make.com writes back the
@@ -275,7 +294,16 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
           >
             {listing.imageUrls?.length > 0 ? (
               <div>
-                <div style={{ position: "relative", width: "100%", height: 420, background: "#0C1730", borderRadius: 14, overflow: "hidden" }}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="View larger photo"
+                  onClick={() => setBigOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") setBigOpen(true);
+                  }}
+                  style={{ position: "relative", width: "100%", height: 420, background: "#0C1730", borderRadius: 14, overflow: "hidden", cursor: "zoom-in" }}
+                >
                   {/* Auto-fit: the same photo, blurred, fills the whole box behind it — so a tall
                       poster or a wide photo never leaves grey bars, and nothing is cropped. */}
                   <Image
@@ -287,7 +315,156 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                     style={{ objectFit: "cover", filter: "blur(22px) brightness(0.75)", transform: "scale(1.15)" }}
                   />
                   <Image src={listing.imageUrls[activeImage]} alt={listing.title} fill sizes="(max-width: 760px) 100vw, 760px" style={{ objectFit: "contain" }} priority />
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: 10,
+                      bottom: 10,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "6px 10px",
+                      borderRadius: 8,
+                      background: "rgba(12,23,48,0.72)",
+                      color: "#fff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      pointerEvents: "none",
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
+                    </svg>
+                    Zoom
+                  </span>
                 </div>
+
+                {/* Enlarged complete photo (popup) */}
+                {bigOpen &&
+                  createPortal(
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="Larger photo"
+                      onClick={() => setBigOpen(false)}
+                      style={{
+                        position: "fixed",
+                        inset: 0,
+                        zIndex: 2147483000,
+                        background: "rgba(5,10,20,0.78)",
+                        display: "grid",
+                        placeItems: "center",
+                        padding: 16,
+                        cursor: "zoom-out",
+                      }}
+                    >
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          position: "relative",
+                          background: "#fff",
+                          borderRadius: 14,
+                          padding: 8,
+                          boxShadow: "0 24px 70px rgba(0,0,0,0.45)",
+                          maxWidth: "min(1100px, 94vw)",
+                          cursor: "default",
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={listing.imageUrls[activeImage]}
+                          alt={listing.title}
+                          style={{
+                            display: "block",
+                            width: "auto",
+                            height: "auto",
+                            maxWidth: "min(1084px, calc(94vw - 16px))",
+                            maxHeight: "84vh",
+                            minWidth: "min(720px, calc(94vw - 16px))",
+                            objectFit: "contain",
+                            borderRadius: 8,
+                            background: "#0C1730",
+                          }}
+                        />
+                        <button
+                          type="button"
+                          aria-label="Close"
+                          onClick={() => setBigOpen(false)}
+                          style={{
+                            position: "absolute",
+                            top: -14,
+                            right: -14,
+                            width: 36,
+                            height: 36,
+                            borderRadius: "50%",
+                            border: "none",
+                            background: "#fff",
+                            color: "#0C1730",
+                            fontSize: 18,
+                            fontWeight: 800,
+                            cursor: "pointer",
+                            boxShadow: "0 4px 14px rgba(0,0,0,0.3)",
+                          }}
+                        >
+                          ✕
+                        </button>
+                        {listing.imageUrls.length > 1 && (
+                          <>
+                            {[
+                              { label: "Previous photo", side: "left" as const, step: -1, char: "‹" },
+                              { label: "Next photo", side: "right" as const, step: 1, char: "›" },
+                            ].map((b) => (
+                              <button
+                                key={b.side}
+                                type="button"
+                                aria-label={b.label}
+                                onClick={() => {
+                                  const n = listing.imageUrls.length;
+                                  setActiveImage((i) => (i + b.step + n) % n);
+                                }}
+                                style={{
+                                  position: "absolute",
+                                  top: "50%",
+                                  [b.side]: 16,
+                                  transform: "translateY(-50%)",
+                                  width: 42,
+                                  height: 42,
+                                  borderRadius: "50%",
+                                  border: "none",
+                                  background: "rgba(255,255,255,0.92)",
+                                  color: "#0C1730",
+                                  fontSize: 24,
+                                  fontWeight: 800,
+                                  cursor: "pointer",
+                                  boxShadow: "0 4px 14px rgba(0,0,0,0.3)",
+                                }}
+                              >
+                                {b.char}
+                              </button>
+                            ))}
+                            <div
+                              style={{
+                                position: "absolute",
+                                left: "50%",
+                                bottom: 16,
+                                transform: "translateX(-50%)",
+                                padding: "4px 10px",
+                                borderRadius: 999,
+                                background: "rgba(12,23,48,0.72)",
+                                color: "#fff",
+                                fontSize: 12,
+                                fontWeight: 700,
+                              }}
+                            >
+                              {activeImage + 1} / {listing.imageUrls.length}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>,
+                    document.body
+                  )}
                 {listing.imageUrls.length > 1 && (
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                     {listing.imageUrls.map((url, i) => (
