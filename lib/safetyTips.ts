@@ -8,6 +8,7 @@ const HOUSING: SafetyTip = {
   href: "/ksa-connect/rental-scam-warning",
 };
 const JOBS: SafetyTip = { text: "Never pay any fee for a job or visa. Real employers don't charge you." };
+const SEEKERS: SafetyTip = { text: "Never pay any agent for a job or visa. Meet employers in a safe, public place." };
 const CAR: SafetyTip = { text: "Pay only after the ownership transfer is done on Absher." };
 const ITEMS: SafetyTip = { text: "Meet in person and check the item before paying. No advance transfers." };
 const SERVICES: SafetyTip = { text: "Pay after the work is done, not in advance." };
@@ -21,6 +22,8 @@ export function safetyTipFor(category?: string, subCategory?: string): SafetyTip
       return HOUSING;
     case "Jobs":
       return JOBS;
+    case "Looking for Job":
+      return SEEKERS;
     case "Car":
       return CAR;
     case "Household":

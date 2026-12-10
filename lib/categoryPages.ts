@@ -32,6 +32,14 @@ export const CATEGORY_PAGES: CategoryPage[] = [
       `New job openings in ${c}: drivers, technicians, engineers, nurses, office staff, sales and more. Contact employers directly. Never pay any fee for a job or visa.`,
   },
   {
+    slug: "looking-for-job",
+    key: "Looking for Job",
+    emoji: "🙋",
+    title: (c) => `People Looking for Jobs in ${c}`,
+    intro: (c) =>
+      `Drivers, labour, technicians, electricians, office staff, accountants, cooks and more looking for work in ${c}. Employers can contact them directly on call or WhatsApp. Never pay or ask for any fee for a job or visa.`,
+  },
+  {
     slug: "cars",
     key: "Car",
     emoji: "🚗",

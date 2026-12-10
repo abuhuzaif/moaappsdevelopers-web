@@ -21,7 +21,7 @@ const CITY_OPTIONS = [
   { value: "Yanbu", label: "Yanbu", image: "yanbu" },
 ];
 
-const CATEGORIES = ["Housing", "Car", "Household", "Buy & Sell", "Services", "Electronics", "Jobs", "Community", "Classifieds"];
+const CATEGORIES = ["Housing", "Car", "Household", "Buy & Sell", "Services", "Electronics", "Jobs", "Looking for Job", "Community", "Classifieds"];
 const TRENDING_KEYWORDS = ["Villa", "Apartment", "Toyota", "iPhone", "Sofa Set", "Driver", "Room Rent", "Labour", "Furniture"];
 
 // Only the tools expats need most are shown on the homepage; everything else
@@ -60,6 +60,7 @@ const CATEGORY_CARDS = [
   { icon: "💻", title: "Electronics", subtitle: "Mobiles & devices", category: "Electronics" },
   { icon: "🛠️", title: "Services", subtitle: "Repairs & support", category: "Services" },
   { icon: "💼", title: "Jobs", subtitle: "Drivers & labour", category: "Jobs" },
+  { icon: "🙋", title: "Looking for Job", subtitle: "Workers available", category: "Looking for Job" },
   { icon: "👥", title: "Community", subtitle: "Groups & events", category: "Community" },
   { icon: "🏷️", title: "Classifieds", subtitle: "More opportunities", category: "Classifieds" },
 ] as const;
@@ -72,6 +73,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   Services: "🛠️",
   Electronics: "💻",
   Jobs: "💼",
+  "Looking for Job": "🙋",
   Community: "👥",
   Classifieds: "🏷️",
 };
@@ -85,6 +87,7 @@ const CATEGORY_CARD_STYLES: Record<string, { bg: string; border: string; iconBg:
   Electronics: { bg: "#EBDDFF", border: "#8B5CF6", iconBg: "#D2B8FF", accent: "#6D28D9" },
   Services: { bg: "#D8F7E8", border: "#10B981", iconBg: "#A7E8C9", accent: "#047857" },
   Jobs: { bg: "#FFF1C4", border: "#EAB308", iconBg: "#FFDF78", accent: "#A16207" },
+  "Looking for Job": { bg: "#E0F2FE", border: "#0EA5E9", iconBg: "#BAE6FD", accent: "#0369A1" },
   Community: { bg: "#D9F7EF", border: "#14B8A6", iconBg: "#A6EBDD", accent: "#0F766E" },
   Classifieds: { bg: "#FFF0C9", border: "#F59E0B", iconBg: "#FFDB83", accent: "#92400E" },
 };
@@ -95,6 +98,7 @@ type SortMode = "newest" | "price_low" | "price_high";
 const INTENTS = [
   { icon: "🏠", label: "Room / Flat", category: "Housing" },
   { icon: "💼", label: "Job", category: "Jobs" },
+  { icon: "🙋", label: "Job Seekers", category: "Looking for Job" },
   { icon: "🛠️", label: "Service", category: "Services" },
   { icon: "🚗", label: "Car", category: "Car" },
   { icon: "🛍️", label: "Buy & Sell", category: "Buy & Sell" },
@@ -102,10 +106,11 @@ const INTENTS = [
 ] as const;
 
 // Order of the category rows on the homepage (only rows that have ads are shown).
-const SECTION_ORDER = ["Housing", "Jobs", "Services", "Car", "Buy & Sell", "Household", "Electronics", "Classifieds", "Community"];
+const SECTION_ORDER = ["Housing", "Jobs", "Looking for Job", "Services", "Car", "Buy & Sell", "Household", "Electronics", "Classifieds", "Community"];
 const SECTION_TITLES: Record<string, string> = {
   Housing: "Rooms & Flats",
   Jobs: "Jobs",
+  "Looking for Job": "Looking for Job",
   Services: "Services",
   Car: "Cars",
   "Buy & Sell": "Buy & Sell",
@@ -488,11 +493,11 @@ export default function KsaConnectPage() {
           /* Homepage: "what are you looking for?" + category rows */
           .mk-intent { margin: 0 0 18px; }
           .mk-intent h3 { margin: 0 0 10px; font-size: 17px; font-weight: 900; color: #0C1730; }
-          .mk-intent-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+          .mk-intent-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
           .mk-intent-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 74px; padding: 10px 6px; border-radius: 14px; border: 1.5px solid #cfe0d8; background: #fff; color: #0C1730; font-size: 13.5px; font-weight: 800; text-decoration: none; cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; }
           .mk-intent-btn span { font-size: 24px; line-height: 1; }
           .mk-intent-btn:hover { transform: translateY(-2px); border-color: #E8B84B; box-shadow: 0 8px 18px rgba(12,23,48,.08); }
-          @media (max-width: 720px) { .mk-intent-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+          @media (max-width: 720px) { .mk-intent-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .mk-intent-btn { font-size: 12px; min-height: 66px; padding: 8px 4px; } .mk-intent-btn span { font-size: 21px; } }
           .mk-row { margin: 0 0 26px; }
           .mk-row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; }
           .mk-row-head h3 { margin: 0; font-size: 17px; font-weight: 900; display: flex; align-items: center; gap: 8px; }

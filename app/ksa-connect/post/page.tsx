@@ -38,6 +38,13 @@ const DESCRIPTION_COLORS = [
 // security rules and the Make/FB auto-posting keep working as before.
 const STEPS = ["Category", "Details", "Contact"] as const;
 const PRICE_NOTE_CHIPS = ["per hour", "per month", "per 3 months", "per 6 months", "per year", "Fixed price"];
+// "Looking for Job": salary periods + quick facts (all optional, shown as badges on the ad)
+const SEEKER_PRICE_CHIPS = ["per month", "per day", "per hour"];
+const SEEKER_EXPERIENCE = ["0-1 yrs", "1-3 yrs", "3-5 yrs", "5+ yrs"];
+const SEEKER_AVAILABLE = ["Immediately", "Within 1 month"];
+const SEEKER_LANGUAGES = ["English", "Arabic", "Hindi/Urdu", "Malayalam", "Tamil", "Bengali", "Tagalog"];
+type SeekerState = { experience: string; iqamaTransferable: string; saudiLicence: string; available: string; languages: string[] };
+const EMPTY_SEEKER: SeekerState = { experience: "", iqamaTransferable: "", saudiLicence: "", available: "", languages: [] };
 
 // Browser-only helpers: draft autosave + remembering city/phone for next time.
 const DRAFT_KEY = "mk_post_draft";
@@ -57,9 +64,11 @@ type Draft = {
   location: string;
   phone: string;
   showEmail: boolean;
+  contactEmail?: string;
   photoCount: number;
   cityOther?: boolean;
   customJob?: string;
+  seeker?: SeekerState;
 };
 
 // "Other city" / "Other job" — free text the user types when the list doesn't have it.
@@ -212,8 +221,10 @@ function PostListingForm() {
   const [location, setLocation] = useState("");
   const [phone, setPhone] = useState("");
   const [showEmail, setShowEmail] = useState(false);
+  const [contactEmail, setContactEmail] = useState(""); // optional email typed by the poster, shown on the ad
   const [cityOther, setCityOther] = useState(false); // city typed by hand
   const [customJob, setCustomJob] = useState(""); // job typed under Jobs › Other
+  const [seeker, setSeeker] = useState<SeekerState>(EMPTY_SEEKER); // Looking for Job facts
   const [files, setFiles] = useState<File[]>([]);
   const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
   const [descriptionColor, setDescriptionColor] = useState("");
@@ -264,6 +275,13 @@ function PostListingForm() {
       if (raw) restored = JSON.parse(raw);
     } catch {}
 
+    // A "Post a … ad" link (?category= / ?city=) wins over an old unfinished draft
+    // of a different category — the user clearly wants to post this kind of ad now.
+    const urlCat = searchParams.get("category");
+    const validUrlCat = urlCat && CATEGORIES.some((x) => x.key === urlCat) ? urlCat : null;
+    const urlCity = searchParams.get("city");
+    if (restored && validUrlCat && restored.category !== validUrlCat) restored = null;
+
     if (restored && (restored.title || restored.description || restored.location)) {
       const cat = restored.category && SUB_CATEGORIES[restored.category] ? restored.category : CATEGORIES[0].key;
       setCategory(cat);
@@ -278,18 +296,21 @@ function PostListingForm() {
       setNegotiable(!!restored.negotiable);
       setLocation(restored.location ?? "");
       setShowEmail(!!restored.showEmail);
+      if (restored.contactEmail) setContactEmail(restored.contactEmail);
       if (restored.city && CITIES.includes(restored.city)) setCity(restored.city);
       else if (restored.city) {
         setCityOther(true);
         setCity(restored.city);
       }
       if (restored.customJob) setCustomJob(restored.customJob);
+      if (restored.seeker) setSeeker({ ...EMPTY_SEEKER, ...restored.seeker });
       if (restored.phone) setPhone(restored.phone);
       setNotice("Your unfinished ad was restored.");
     }
 
     const lastCity = readStorage(LAST_CITY_KEY);
-    if (!restored?.city && lastCity) {
+    if (!restored?.city && urlCity && CITIES.includes(urlCity)) setCity(urlCity);
+    else if (!restored?.city && lastCity) {
       if (!CITIES.includes(lastCity)) setCityOther(true);
       setCity(lastCity);
     }
@@ -312,8 +333,7 @@ function PostListingForm() {
       );
     }
 
-    const c = searchParams.get("category");
-    if (!restored && c && CATEGORIES.some((x) => x.key === c)) onCategoryChange(c);
+    if (!restored && validUrlCat) onCategoryChange(validUrlCat);
 
     const src = searchParams.get("utm_source");
     if (src) {
@@ -324,6 +344,23 @@ function PostListingForm() {
     setDraftReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The page is already open and a "Post a … ad" link is tapped again (Next.js keeps
+  // the page, so the effect above doesn't run): follow the link's ?category= / ?city=.
+  const urlCategory = searchParams.get("category");
+  const urlCityParam = searchParams.get("city");
+  useEffect(() => {
+    if (loadId || !draftReady || !urlCategory) return;
+    if (!CATEGORIES.some((x) => x.key === urlCategory)) return;
+    if (categoryChosen && category === urlCategory) return;
+    onCategoryChange(urlCategory);
+    setStep(0);
+    if (urlCityParam && CITIES.includes(urlCityParam)) {
+      setCityOther(false);
+      setCity(urlCityParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlCategory, urlCityParam, draftReady]);
 
   // Funnel: form opened (once, after auth is known so the admin is skipped).
   // A return from the Google sign-in redirect counts as a finished login, not a new open.
@@ -350,12 +387,14 @@ function PostListingForm() {
       location,
       phone,
       showEmail,
+      contactEmail,
       photoCount: files.length,
       cityOther,
       customJob,
+      seeker,
     };
     writeStorage(DRAFT_KEY, JSON.stringify(draft));
-  }, [loadId, draftReady, category, subCategory, title, description, price, priceNote, negotiable, city, location, phone, showEmail, files.length, cityOther, customJob]);
+  }, [loadId, draftReady, category, subCategory, title, description, price, priceNote, negotiable, city, location, phone, showEmail, contactEmail, files.length, cityOther, customJob, seeker]);
 
   // Edit mode: load the existing listing and prefill the form. Runs once
   // the signed-in user is known, so we can check owner/admin authorization.
@@ -403,7 +442,7 @@ function PostListingForm() {
         const loadedCat = data.category ?? CATEGORIES[0].key;
         setCategory(loadedCat);
         const loadedSub = data.subCategory ?? SUB_CATEGORIES[loadedCat]?.[0] ?? "";
-        if (loadedCat === "Jobs" && loadedSub && !SUB_CATEGORIES.Jobs.includes(loadedSub)) {
+        if ((loadedCat === "Jobs" || loadedCat === "Looking for Job") && loadedSub && !SUB_CATEGORIES[loadedCat].includes(loadedSub)) {
           // a job typed by hand earlier
           setSubCategory("Other");
           setCustomJob(loadedSub);
@@ -416,9 +455,20 @@ function PostListingForm() {
         setPrice(data.price ? Number(data.price).toLocaleString("en-US") : "");
         setPriceNote(data.priceNote ?? "");
         setNegotiable(!!data.negotiable);
+        if (data.seekerInfo) {
+          const si = data.seekerInfo;
+          setSeeker({
+            experience: si.experience ?? "",
+            iqamaTransferable: si.iqamaTransferable ?? "",
+            saudiLicence: si.saudiLicence ?? "",
+            available: si.available ?? "",
+            languages: Array.isArray(si.languages) ? si.languages : [],
+          });
+        }
         setLocation(data.location ?? "");
         setPhone(data.phone ?? "");
         setShowEmail(!!data.showEmail);
+        setContactEmail(data.contactEmail ?? "");
         setExistingImageUrls(data.imageUrls ?? []);
         setDescriptionColor(data.descriptionColor ?? "");
         setDescriptionBold(!!data.descriptionBold);
@@ -474,7 +524,9 @@ function PostListingForm() {
   function onCategoryChange(key: string) {
     setCategory(key);
     setCategoryChosen(true);
-    const firstSub = SUB_CATEGORIES[key][0];
+    // Job seekers start on "IT Professional"; other categories on their first sub-category.
+    const firstSub =
+      key === "Looking for Job" && SUB_CATEGORIES[key].includes("IT Professional") ? "IT Professional" : SUB_CATEGORIES[key][0];
     setSubCategory(firstSub);
     applyDraftIfEmpty(key, firstSub);
   }
@@ -579,9 +631,41 @@ function PostListingForm() {
 
   /** Returns an error message for the given step, or null when it's complete. */
   // What actually gets saved: typed city (tidied / matched to our list) and typed job title.
-  const isOtherJob = category === "Jobs" && subCategory === "Other";
+  const isOtherJob = (category === "Jobs" || category === "Looking for Job") && subCategory === "Other";
+  // "Looking for Job": one simple page instead of the 3 steps (no title/photos — title is made for them).
+  const seekerMode = category === "Looking for Job" && categoryChosen;
+  const seekerTitle = `${finalSubFor()} looking for job in ${(cityOther ? normalizeCity(city) : city) || "Saudi Arabia"}`;
+  function finalSubFor(): string {
+    return (category === "Jobs" || category === "Looking for Job") && subCategory === "Other" && jobLabel(customJob)
+      ? jobLabel(customJob)
+      : subCategory;
+  }
   const finalCity = cityOther ? normalizeCity(city) : city;
   const finalSub = isOtherJob && jobLabel(customJob) ? jobLabel(customJob) : subCategory;
+
+  function validateSeeker(): string | null {
+    if (!subCategory) return "Choose your job / skill.";
+    if (isOtherJob && !JOB_TEXT_RE.test(tidy(customJob)))
+      return "Type your job / skill in words, e.g. Welder or Barber.";
+    if (cityOther) {
+      if (!TEXT_ONLY_RE.test(tidy(city))) return "Type your city name (letters only), e.g. Dawadmi.";
+    } else if (!city) return "Choose your city.";
+    if (!negotiable) {
+      const cleaned = price.replace(/,/g, "").trim();
+      if (cleaned) {
+        const n = parseFloat(cleaned);
+        if (isNaN(n) || n <= 0) return "Enter a valid salary, or tick 'Negotiable'.";
+      }
+    }
+    if (hasPhoneNumber(description)) return "Please remove the phone number from 'About you'. Add it in the Mobile field.";
+    if (!saudiMobile(phone)) {
+      if (!adminPosting) return "Please enter a Saudi mobile number, e.g. 05XXXXXXXX.";
+      if (phone.replace(/\D/g, "").length < 9) return "Enter a valid contact number.";
+    }
+    if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactEmail.trim()))
+      return "Enter a valid email, e.g. name@gmail.com — or leave it empty.";
+    return null;
+  }
 
   function validateStep(s: number): string | null {
     if (s === 0) {
@@ -611,6 +695,8 @@ function PostListingForm() {
       if (!adminPosting) return "Please enter a Saudi mobile number, e.g. 05XXXXXXXX.";
       if (phone.replace(/\D/g, "").length < 9) return "Enter a valid contact number.";
     }
+    if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactEmail.trim()))
+      return "Enter a valid email, e.g. name@gmail.com — or leave it empty.";
     return null;
   }
 
@@ -638,7 +724,15 @@ function PostListingForm() {
 
   async function onPublishClick() {
     setError(null);
-    for (let s = 0; s < STEPS.length; s++) {
+    if (seekerMode) {
+      const msg = validateSeeker();
+      if (msg) {
+        setError(msg);
+        funnel("post_ad_error", { step: "seeker", message: msg.slice(0, 100) });
+        return;
+      }
+    }
+    for (let s = 0; s < (seekerMode ? 0 : STEPS.length); s++) {
       const msg = validateStep(s);
       if (msg) {
         setStep(s);
@@ -681,7 +775,7 @@ function PostListingForm() {
       const cleaned = price.replace(/,/g, "").trim();
       if (cleaned) priceNum = parseFloat(cleaned);
     }
-    const finalTitle = fixAllCaps(title.trim());
+    const finalTitle = seekerMode ? seekerTitle : fixAllCaps(title.trim());
 
     setSubmitting(true);
     try {
@@ -698,6 +792,47 @@ function PostListingForm() {
       }
       const imageUrls = [...existingImageUrls, ...newUrls].slice(0, MAX_PHOTOS);
 
+      // No photo on a new ad → get the MYKSA picture (same banner as the Telegram bot),
+      // so the ad has an image on the website, app, Facebook, Instagram and Telegram.
+      let autoBanner = false;
+      if (!editId && imageUrls.length === 0) {
+        try {
+          const makeBanner = httpsCallable<Record<string, unknown>, { url: string }>(
+            getFunctions(getApp(), "us-central1"),
+            "webAdBanner"
+          );
+          const { url } = (
+            await makeBanner({
+              title: finalTitle,
+              ...(seekerMode
+                ? {
+                    bannerTitle: `${finalSub} Available for Work`,
+                    bannerPoints: [
+                      seeker.experience && `${seeker.experience} experience`,
+                      seeker.iqamaTransferable === "Yes" && "Iqama transferable",
+                      seeker.available === "Immediately" ? "Can join immediately" : seeker.available && `Available ${seeker.available.toLowerCase()}`,
+                    ].filter(Boolean),
+                  }
+                : {}),
+              description: description.trim().slice(0, 600),
+              category,
+              subCategory: finalSub,
+              city: finalCity,
+              location: location.trim(),
+              price: priceNum,
+              priceNote: negotiable ? "" : priceNote.trim(),
+              negotiable,
+            })
+          ).data;
+          if (url) {
+            imageUrls.push(url);
+            autoBanner = true;
+          }
+        } catch {
+          /* no picture this time — the ad still posts */
+        }
+      }
+
       const commonFields = {
         category,
         subCategory: finalSub,
@@ -710,10 +845,23 @@ function PostListingForm() {
         location: location.trim(),
         phone: saudiMobile(phone) ?? phone.trim(),
         showEmail: adminPosting ? false : showEmail,
+        contactEmail: contactEmail.trim().toLowerCase() || null,
         imageUrls,
+        ...(autoBanner ? { autoBanner: true } : {}),
         descriptionColor: descriptionColor || null,
         descriptionBold,
         descriptionItalic,
+        // Job-seeker facts (only for "Looking for Job"; null clears them if the category changed)
+        seekerInfo:
+          category === "Looking for Job"
+            ? {
+                experience: seeker.experience || null,
+                iqamaTransferable: seeker.iqamaTransferable || null,
+                saudiLicence: !seekerMode && subCategory === "Driver" ? seeker.saudiLicence || null : null,
+                available: seeker.available || null,
+                languages: seeker.languages,
+              }
+            : null,
       };
 
       let newId = "";
@@ -808,7 +956,8 @@ function PostListingForm() {
 
   function onFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (step < STEPS.length - 1) goNext();
+    if (seekerMode) onPublishClick();
+    else if (step < STEPS.length - 1) goNext();
     else onPublishClick();
   }
 
@@ -829,7 +978,8 @@ function PostListingForm() {
 
   const photoCount = existingImageUrls.length + files.length;
   const coverPhoto = existingImageUrls[0] ?? filePreviews[0] ?? null;
-  const isJob = category === "Classifieds" && subCategory === "Jobs";
+  const isJob = category === "Jobs" || (category === "Classifieds" && subCategory === "Jobs");
+  const isSeeker = category === "Looking for Job";
   const categoryInfo = CATEGORIES.find((c) => c.key === category);
   // New ads and reposts stop while posting is paused; edits and admins carry on.
   const blockedByPause = postingPaused === true && !editId && !adminPosting;
@@ -859,7 +1009,7 @@ function PostListingForm() {
       </div>
 
       {/* ── Branding banner: first step only, so later steps need less scrolling ── */}
-      {IS_KSA_CONNECT_SITE && step === 0 && (
+      {IS_KSA_CONNECT_SITE && step === 0 && !seekerMode && (
         <div style={{ maxWidth: 760, margin: "20px auto 0", padding: "0 20px" }}>
           <div style={{ position: "relative", width: "100%", aspectRatio: "1200 / 420", borderRadius: 16, overflow: "hidden" }}>
             <Image
@@ -885,10 +1035,10 @@ function PostListingForm() {
             color: "var(--mk-navy, #06172a)",
           }}
         >
-          {editId ? "Edit your ad" : repostId ? "Repost your ad" : "Post a free ad"}
+          {editId ? "Edit your ad" : repostId ? "Repost your ad" : isSeeker ? "Looking for a job? Post free" : "Post a free ad"}
         </h1>
         <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 14.5 }}>
-          {editId ? "Change anything and save." : repostId ? "Everything is filled in from your ad — check it and tap Repost. It goes back to the top." : "Three quick steps. Takes about a minute."}
+          {editId ? "Change anything and save." : repostId ? "Everything is filled in from your ad — check it and tap Repost. It goes back to the top." : isSeeker ? "Fill this one short form. Employers will call or WhatsApp you directly." : "Three quick steps. Takes about a minute."}
         </p>
       </div>
 
@@ -950,6 +1100,7 @@ function PostListingForm() {
           {showForm && (
             <form onSubmit={onFormSubmit} noValidate>
               {/* ── Step indicator ── */}
+              {!seekerMode && (
               <ol style={stepList} aria-label="Progress">
                 {STEPS.map((label, i) => {
                   const done = i < step;
@@ -996,6 +1147,7 @@ function PostListingForm() {
                   );
                 })}
               </ol>
+              )}
 
               {/* ── Signed-in strip / sign-in hint ── */}
               {user ? (
@@ -1020,7 +1172,7 @@ function PostListingForm() {
               {notice && !editId && (
                 <div style={{ ...hintBox, display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
                   <span>{notice}</span>
-                  {step === 0 && (
+                  {(step === 0 || seekerMode) && (
                     <button type="button" onClick={clearDraft} style={linkBtn}>
                       Start over
                     </button>
@@ -1028,8 +1180,269 @@ function PostListingForm() {
                 </div>
               )}
 
+              {/* ───────── Looking for Job: one simple page ───────── */}
+              {seekerMode && (
+                <section>
+                  <h2 style={stepHeading}>
+                    🙋 Looking for a job
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategoryChosen(false);
+                        setStep(0);
+                        setError(null);
+                      }}
+                      style={{ ...linkBtn, display: "block", marginTop: 4, fontSize: 12.5 }}
+                    >
+                      Posting something else? Change category
+                    </button>
+                  </h2>
+
+                  <label style={fieldLabel} htmlFor="seek-job">
+                    Your job / skill
+                  </label>
+                  <select
+                    id="seek-job"
+                    style={{ ...inputStyle, background: "#fff" }}
+                    value={subCategory}
+                    onChange={(e) => onSubCategoryChange(e.target.value)}
+                  >
+                    {SUB_CATEGORIES["Looking for Job"].map((s) => (
+                      <option key={s} value={s}>
+                        {s === "Other" ? "✏️ Other (type it)" : s}
+                      </option>
+                    ))}
+                  </select>
+                  {isOtherJob && (
+                    <input
+                      style={{ ...inputStyle, marginTop: 8 }}
+                      type="text"
+                      maxLength={40}
+                      placeholder="Type your job, e.g. Welder, Barber, Tailor"
+                      value={customJob}
+                      onChange={(e) => setCustomJob(e.target.value)}
+                    />
+                  )}
+
+                  <label style={fieldLabel} htmlFor="seek-city">
+                    City
+                  </label>
+                  <select
+                    id="seek-city"
+                    style={{ ...inputStyle, background: "#fff" }}
+                    value={cityOther ? OTHER_CITY : city}
+                    onChange={(e) => {
+                      if (e.target.value === OTHER_CITY) {
+                        setCityOther(true);
+                        setCity("");
+                      } else {
+                        setCityOther(false);
+                        setCity(e.target.value);
+                      }
+                    }}
+                  >
+                    <option value="" disabled>
+                      Choose your city
+                    </option>
+                    {REGIONS.map((r) => (
+                      <optgroup key={r.key} label={`${r.emoji} ${r.label}`}>
+                        {r.cities.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    <option value={OTHER_CITY}>✏️ Other city (type it)</option>
+                  </select>
+                  {cityOther && (
+                    <input
+                      style={{ ...inputStyle, marginTop: 8 }}
+                      type="text"
+                      maxLength={30}
+                      placeholder="Type your city, e.g. Dawadmi"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                    />
+                  )}
+
+                  <label style={fieldLabel} htmlFor="seek-salary">
+                    Expected salary (SAR) <span style={optional}>optional</span>
+                  </label>
+                  <input
+                    id="seek-salary"
+                    style={{ ...inputStyle, opacity: negotiable ? 0.5 : 1 }}
+                    type="text"
+                    inputMode="numeric"
+                    disabled={negotiable}
+                    value={price}
+                    onChange={(e) => {
+                      const digitsOnly = e.target.value.replace(/[^\d]/g, "");
+                      setPrice(digitsOnly ? Number(digitsOnly).toLocaleString("en-US") : "");
+                    }}
+                    placeholder="e.g. 2,000"
+                  />
+                  {!negotiable && (
+                    <div style={{ ...chipRow, marginTop: 10 }}>
+                      {SEEKER_PRICE_CHIPS.map((n) => (
+                        <button type="button" key={n} style={chip(priceNote === n)} aria-pressed={priceNote === n}
+                          onClick={() => setPriceNote(priceNote === n ? "" : n)}>
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <label style={checkRow}>
+                    <input
+                      type="checkbox"
+                      checked={negotiable}
+                      onChange={(e) => {
+                        setNegotiable(e.target.checked);
+                        if (e.target.checked) setPrice("");
+                      }}
+                    />
+                    Negotiable
+                  </label>
+
+                  <label style={fieldLabel}>
+                    Experience <span style={optional}>optional</span>
+                  </label>
+                  <div style={chipRow}>
+                    {SEEKER_EXPERIENCE.map((v) => (
+                      <button type="button" key={v} style={chip(seeker.experience === v)} aria-pressed={seeker.experience === v}
+                        onClick={() => setSeeker((x) => ({ ...x, experience: x.experience === v ? "" : v }))}>
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label style={fieldLabel}>
+                    Available from <span style={optional}>optional</span>
+                  </label>
+                  <div style={chipRow}>
+                    {SEEKER_AVAILABLE.map((v) => (
+                      <button type="button" key={v} style={chip(seeker.available === v)} aria-pressed={seeker.available === v}
+                        onClick={() => setSeeker((x) => ({ ...x, available: x.available === v ? "" : v }))}>
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label style={fieldLabel}>
+                    Iqama transferable? <span style={optional}>optional</span>
+                  </label>
+                  <div style={chipRow}>
+                    {["Yes", "No"].map((v) => (
+                      <button type="button" key={v} style={chip(seeker.iqamaTransferable === v)} aria-pressed={seeker.iqamaTransferable === v}
+                        onClick={() => setSeeker((x) => ({ ...x, iqamaTransferable: x.iqamaTransferable === v ? "" : v }))}>
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label style={fieldLabel} htmlFor="seek-about">
+                    About you <span style={optional}>optional</span>
+                  </label>
+                  <textarea
+                    id="seek-about"
+                    style={{ ...inputStyle, minHeight: 90 }}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Your skills, past jobs, certificates, languages…"
+                    maxLength={1500}
+                  />
+
+                  <label style={fieldLabel}>
+                    Photo / job poster <span style={optional}>optional, up to {MAX_PHOTOS} — ads with a photo get more calls</span>
+                  </label>
+                  <p style={{ ...fieldHint, marginTop: 0, marginBottom: 8 }}>
+                    Your photo, your job poster or certificates.{" "}
+                    <b style={{ color: "#DC2626" }}>Never upload your Iqama, passport or visa.</b>
+                  </p>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    {existingImageUrls.map((url, i) => (
+                      <div key={`seek-existing-${i}`} style={{ position: "relative" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt="" style={thumb} />
+                        <button type="button" onClick={() => removeExistingImage(i)} style={removeBtn} aria-label="Remove photo">
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    {filePreviews.map((url, i) => (
+                      <div key={url} style={{ position: "relative" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt="" style={thumb} />
+                        <button type="button" onClick={() => removeFile(i)} style={removeBtn} aria-label="Remove photo">
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    {photoCount < MAX_PHOTOS && (
+                      <label style={addPhotoBox}>
+                        <span style={{ fontSize: 26, lineHeight: 1 }} aria-hidden>
+                          📷
+                        </span>
+                        Add photo
+                        <input type="file" accept="image/*" multiple onChange={onFilesChosen} style={{ display: "none" }} />
+                      </label>
+                    )}
+                  </div>
+                  {adminPosting && files.length > 0 && (
+                    <div style={{ marginTop: 10 }}>
+                      <button
+                        type="button"
+                        onClick={autoFillFromImage}
+                        disabled={aiBusy}
+                        style={{ ...backBtn, padding: "10px 16px", fontSize: 13.5, border: "1.5px solid var(--mk-gold, #f6b91f)", background: aiBusy ? "#f6f4ee" : "#fff8df" }}
+                      >
+                        {aiBusy ? "Reading the poster…" : "✨ Fill from poster (admin)"}
+                      </button>
+                      {aiMsg && <p style={{ ...hintBox, margin: "8px 0 0" }}>{aiMsg}</p>}
+                    </div>
+                  )}
+
+                  <label style={fieldLabel} htmlFor="seek-phone">
+                    Mobile number
+                  </label>
+                  <input
+                    id="seek-phone"
+                    style={inputStyle}
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. 05XXXXXXXX"
+                    autoComplete="tel"
+                  />
+                  <p style={fieldHint}>Saudi mobile number only. Employers will call you or message you on WhatsApp.</p>
+
+                  <label style={fieldLabel} htmlFor="seek-email">
+                    Email <span style={optional}>optional</span>
+                  </label>
+                  <input
+                    id="seek-email"
+                    style={inputStyle}
+                    type="email"
+                    inputMode="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="e.g. yourname@gmail.com"
+                    autoComplete="email"
+                    maxLength={100}
+                  />
+
+                  <p style={{ ...hintBox, marginTop: 16 }}>
+                    Your ad will be titled: <strong>{seekerTitle}</strong>
+                  </p>
+                  <p style={{ ...fieldHint, color: "#DC2626", fontWeight: 700 }}>
+                    Never pay any agent for a job or visa. Never share your Iqama or passport copy.
+                  </p>
+                </section>
+              )}
+
               {/* ───────── Step 1: Category ───────── */}
-              {step === 0 && (
+              {step === 0 && !seekerMode && (
                 <section>
                   <h2 style={stepHeading}>What are you posting?</h2>
                   <div style={tileGrid}>
@@ -1084,7 +1497,7 @@ function PostListingForm() {
               )}
 
               {/* ───────── Step 2: Details ───────── */}
-              {step === 1 && (
+              {step === 1 && !seekerMode && (
                 <section>
                   <h2 style={stepHeading}>
                     Tell people about it
@@ -1096,6 +1509,11 @@ function PostListingForm() {
                   <label style={fieldLabel}>
                     Photos <span style={optional}>({photoCount}/{MAX_PHOTOS}, ads with photos get more replies)</span>
                   </label>
+                  {isSeeker && (
+                    <p style={{ ...fieldHint, marginTop: 0, marginBottom: 8 }}>
+                      Your photo or certificates. <b style={{ color: "#DC2626" }}>Never upload your Iqama, passport or visa.</b>
+                    </p>
+                  )}
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     {existingImageUrls.map((url, i) => (
                       <div key={`existing-${i}`} style={{ position: "relative" }}>
@@ -1158,14 +1576,14 @@ function PostListingForm() {
                     value={title}
                     onChange={(e) => onTitleChange(e.target.value)}
                     onBlur={() => setTitle((t) => fixAllCaps(t))}
-                    placeholder="e.g. 2BHK family flat near Lulu, Al Olaya"
+                    placeholder={isSeeker ? "e.g. Experienced driver with Saudi licence" : "e.g. 2BHK family flat near Lulu, Al Olaya"}
                     maxLength={90}
                     autoComplete="off"
                   />
                   <p style={fieldHint}>Keep it short. No phone numbers here.</p>
 
                   <label style={fieldLabel} htmlFor="post-price">
-                    {isJob ? "Salary (SAR)" : "Price (SAR)"} <span style={optional}>optional</span>
+                    {isSeeker ? "Expected salary (SAR)" : isJob ? "Salary (SAR)" : "Price (SAR)"} <span style={optional}>optional</span>
                   </label>
                   <input
                     id="post-price"
@@ -1182,7 +1600,7 @@ function PostListingForm() {
                   />
                   {!negotiable && (
                     <div style={{ ...chipRow, marginTop: 10 }}>
-                      {PRICE_NOTE_CHIPS.map((n) => (
+                      {(isSeeker ? SEEKER_PRICE_CHIPS : PRICE_NOTE_CHIPS).map((n) => (
                         <button
                           type="button"
                           key={n}
@@ -1204,8 +1622,81 @@ function PostListingForm() {
                         if (e.target.checked) setPrice("");
                       }}
                     />
-                    Negotiable / Price on request
+                    {isSeeker ? "Negotiable" : "Negotiable / Price on request"}
                   </label>
+
+                  {isSeeker && (
+                    <>
+                      <label style={fieldLabel}>
+                        Experience <span style={optional}>optional</span>
+                      </label>
+                      <div style={chipRow}>
+                        {SEEKER_EXPERIENCE.map((v) => (
+                          <button type="button" key={v} style={chip(seeker.experience === v)} aria-pressed={seeker.experience === v}
+                            onClick={() => setSeeker((x) => ({ ...x, experience: x.experience === v ? "" : v }))}>
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+
+                      <label style={fieldLabel}>
+                        Iqama transferable? <span style={optional}>optional</span>
+                      </label>
+                      <div style={chipRow}>
+                        {["Yes", "No"].map((v) => (
+                          <button type="button" key={v} style={chip(seeker.iqamaTransferable === v)} aria-pressed={seeker.iqamaTransferable === v}
+                            onClick={() => setSeeker((x) => ({ ...x, iqamaTransferable: x.iqamaTransferable === v ? "" : v }))}>
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+
+                      {subCategory === "Driver" && (
+                        <>
+                          <label style={fieldLabel}>
+                            Saudi driving licence? <span style={optional}>optional</span>
+                          </label>
+                          <div style={chipRow}>
+                            {["Yes", "No"].map((v) => (
+                              <button type="button" key={v} style={chip(seeker.saudiLicence === v)} aria-pressed={seeker.saudiLicence === v}
+                                onClick={() => setSeeker((x) => ({ ...x, saudiLicence: x.saudiLicence === v ? "" : v }))}>
+                                {v}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      <label style={fieldLabel}>
+                        Available from <span style={optional}>optional</span>
+                      </label>
+                      <div style={chipRow}>
+                        {SEEKER_AVAILABLE.map((v) => (
+                          <button type="button" key={v} style={chip(seeker.available === v)} aria-pressed={seeker.available === v}
+                            onClick={() => setSeeker((x) => ({ ...x, available: x.available === v ? "" : v }))}>
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+
+                      <label style={fieldLabel}>
+                        Languages <span style={optional}>optional, pick any</span>
+                      </label>
+                      <div style={chipRow}>
+                        {SEEKER_LANGUAGES.map((v) => {
+                          const on = seeker.languages.includes(v);
+                          return (
+                            <button type="button" key={v} style={chip(on)} aria-pressed={on}
+                              onClick={() =>
+                                setSeeker((x) => ({ ...x, languages: on ? x.languages.filter((l) => l !== v) : [...x.languages, v] }))
+                              }>
+                              {v}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
 
                   <label style={fieldLabel} htmlFor="post-desc">
                     Description <span style={optional}>optional</span>
@@ -1221,7 +1712,11 @@ function PostListingForm() {
                     }}
                     value={description}
                     onChange={(e) => onDescriptionChange(e.target.value)}
-                    placeholder="Size, condition, what's included, who it suits…"
+                    placeholder={
+                      isSeeker
+                        ? "Your skills, past jobs, certificates, nationality (optional)…"
+                        : "Size, condition, what's included, who it suits…"
+                    }
                   />
 
                   <button type="button" onClick={() => setShowFormatting((v) => !v)} style={{ ...linkBtn, marginTop: 8 }}>
@@ -1280,7 +1775,7 @@ function PostListingForm() {
               )}
 
               {/* ───────── Step 3: Contact ───────── */}
-              {step === 2 && (
+              {step === 2 && !seekerMode && (
                 <section>
                   <h2 style={stepHeading}>Where are you, and how can people reach you?</h2>
 
@@ -1356,12 +1851,21 @@ function PostListingForm() {
                   />
                   <p style={fieldHint}>Saudi mobile number only. People can call you or message you on WhatsApp.</p>
 
-                  {!adminPosting && (
-                    <label style={checkRow}>
-                      <input type="checkbox" checked={showEmail} onChange={(e) => setShowEmail(e.target.checked)} />
-                      Also show my email on this ad
-                    </label>
-                  )}
+                  <label style={fieldLabel} htmlFor="post-email">
+                    Email <span style={optional}>optional</span>
+                  </label>
+                  <input
+                    id="post-email"
+                    style={inputStyle}
+                    type="email"
+                    inputMode="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder={isSeeker ? "e.g. yourname@gmail.com (employers can send you job details)" : "e.g. yourname@gmail.com"}
+                    autoComplete="email"
+                    maxLength={100}
+                  />
+                  <p style={fieldHint}>Shown on your ad so people can email you. Leave empty if you only want calls/WhatsApp.</p>
 
                   {/* ── Preview ── */}
                   <div style={previewCard}>
@@ -1397,7 +1901,7 @@ function PostListingForm() {
 
               {/* ── Navigation ── */}
               <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
-                {step > 0 && (
+                {step > 0 && !seekerMode && (
                   <button type="button" onClick={() => goToStep(step - 1)} style={backBtn} disabled={submitting}>
                     Back
                   </button>
@@ -1408,7 +1912,7 @@ function PostListingForm() {
                   className="mk-btn mk-btn-gold"
                   style={{ flex: 1, padding: "14px 0", fontSize: 15, justifyContent: "center" }}
                 >
-                  {step < STEPS.length - 1
+                  {step < STEPS.length - 1 && !seekerMode
                     ? "Next"
                     : submitting
                       ? editId

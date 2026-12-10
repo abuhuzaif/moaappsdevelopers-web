@@ -7,7 +7,7 @@ import { doc, deleteDoc, updateDoc, increment, onSnapshot } from "firebase/fires
 import { db } from "@/lib/firebase";
 import ExpiredAd from "./ExpiredAd";
 import { track } from "@/lib/analytics";
-import { Listing, formattedPrice } from "@/lib/types";
+import { Listing, formattedPrice, seekerBadges } from "@/lib/types";
 import { timeAgo } from "@/lib/timeago";
 import { useAuth } from "@/lib/useAuth";
 import { ADMIN_EMAILS, isAdmin } from "@/lib/admin";
@@ -319,7 +319,18 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
               {isAdmin(user) && !!listing.views && <span style={{ marginLeft: 10, fontSize: 12, color: "var(--text-muted)" }}>👁️ {listing.views} {listing.views === 1 ? "view" : "views"}</span>}
               <h1 style={{ fontSize: 24, margin: "12px 0 4px" }}>{listing.title}</h1>
               <p style={{ color: "var(--navy)", fontWeight: 800, fontSize: 22, margin: "0 0 8px" }}>{formattedPrice(listing)}</p>
-              <p style={{ color: "var(--text-muted)", fontSize: 14 }}>📍 {listing.city} · {listing.location}</p>
+              <p style={{ color: "var(--text-muted)", fontSize: 14 }}>📍 {[listing.city, listing.location].filter(Boolean).join(" · ")}</p>
+
+              {/* Job seeker facts as badges */}
+              {seekerBadges(listing.seekerInfo).length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0 4px" }}>
+                  {seekerBadges(listing.seekerInfo).map((b) => (
+                    <span key={b} style={{ padding: "5px 11px", borderRadius: 999, background: "#E0F2FE", border: "1px solid #7DD3FC", color: "#0369A1", fontSize: 13, fontWeight: 700 }}>
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {/* Category-specific safety line, near the top where everyone sees it */}
               {(() => {
@@ -410,6 +421,14 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                 // post form) and this isn't an admin listing, which never shows
                 // contact details beyond the phone number.
                 const showEmail = !isAdminListing && !!(listing as any).showEmail && !!listing.userEmail;
+                // Email typed in the post form (newer ads) — shown for every ad, admin-posted too
+                const contactEmail = String((listing as any).contactEmail ?? "").trim();
+                const emailToShow = contactEmail || (showEmail ? listing.userEmail ?? "" : "");
+                const emailLine = emailToShow ? (
+                  <p style={{ margin: "2px 0 0", fontSize: 13 }}>
+                    ✉️ <a href={`mailto:${emailToShow}`} style={{ color: "#005744", fontWeight: 700 }}>{emailToShow}</a>
+                  </p>
+                ) : null;
                 // Optional business name set by the admin in Firestore (e.g. "PATEL INTERNATIONAL TOURISM")
                 const sellerName = String((listing as any).sellerName ?? "").trim();
 
@@ -420,6 +439,7 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                       <p style={{ margin: "2px 0 0", color: "var(--text-muted)", fontSize: 14 }} dir="ltr">
                         {phoneDisplay(listing.phone)}
                       </p>
+                      {emailLine}
                     </div>
                   );
                 }
@@ -430,6 +450,7 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                   return (
                     <div style={{ marginTop: 10 }}>
                       <p style={{ margin: 0, fontWeight: 700 }} dir="ltr">{phoneDisplay(listing.phone)}</p>
+                      {emailLine}
                     </div>
                   );
                 }
@@ -448,9 +469,7 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                     <div>
                       <p style={{ margin: 0, fontWeight: 700 }}>{listing.userName}</p>
                       <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }} dir="ltr">{phoneDisplay(listing.phone)}</p>
-                      {showEmail && (
-                        <p style={{ margin: 0, color: "var(--text-muted)", fontSize: 13 }}>{listing.userEmail}</p>
-                      )}
+                      {emailLine}
                     </div>
                   </div>
                 );

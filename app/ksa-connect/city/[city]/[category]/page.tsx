@@ -127,7 +127,7 @@ export default async function CityCategoryPage({ params }: Props) {
           { label: page.key, href: `/ksa-connect/category/${page.slug}` },
           { label: cityName },
         ]}
-        postHref={`/ksa-connect/post?category=${encodeURIComponent(page.key)}`}
+        postHref={`/ksa-connect/post?category=${encodeURIComponent(page.key)}&city=${encodeURIComponent(cityName)}`}
       />
 
       <div style={{ maxWidth: 1080, margin: "0 auto", padding: "20px 16px 48px", display: "grid", gap: 18 }}>
@@ -158,7 +158,7 @@ export default async function CityCategoryPage({ params }: Props) {
         </section>
 
         <div style={{ textAlign: "center" }}>
-          <a href={`/ksa-connect/post?category=${encodeURIComponent(page.key)}`} className="ksa-post">
+          <a href={`/ksa-connect/post?category=${encodeURIComponent(page.key)}&city=${encodeURIComponent(cityName)}`} className="ksa-post">
             📢 Post a free {page.key} ad in {cityName}
           </a>
         </div>

@@ -32,6 +32,8 @@ export const CATEGORIES = [
   { key: "Electronics", label: "Electronics", emoji: "💻" },
   { key: "Services", label: "Services", emoji: "🔧" },
   { key: "Jobs", label: "Jobs", emoji: "💼" },
+  // People looking for work (job seekers) — kept apart from Jobs (employers hiring)
+  { key: "Looking for Job", label: "Looking for Job", emoji: "🙋" },
   { key: "Community", label: "Community", emoji: "👥" },
   { key: "Classifieds", label: "Classifieds", emoji: "📋" },
 ];
@@ -102,6 +104,23 @@ export const SUB_CATEGORIES: Record<string, string[]> = {
     "Chef",
     "Security Guard",
     "Multiple Positions",
+    "Other",
+  ],
+  "Looking for Job": [
+    "Driver",
+    "Labour",
+    "Technician",
+    "Electrician",
+    "Plumber",
+    "Office Staff",
+    "Accountant",
+    "Engineer",
+    "IT Professional",
+    "Sales",
+    "Cook / Chef",
+    "Domestic Help",
+    "Security Guard",
+    "Nurse",
     "Other",
   ],
   Community: [
