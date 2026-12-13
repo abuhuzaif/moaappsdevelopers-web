@@ -13,6 +13,9 @@ export interface Listing {
   priceNote?: string | null;
   /** Only for "Looking for Job" ads — short facts the job seeker picked in the form. */
   seekerInfo?: SeekerInfo | null;
+  /** English translation of an Arabic ad (added by the translateAd Cloud Function). */
+  titleEn?: string | null;
+  descriptionEn?: string | null;
   views?: number;
   location: string;
   phone: string;

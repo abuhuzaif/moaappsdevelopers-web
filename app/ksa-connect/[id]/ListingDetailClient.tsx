@@ -494,7 +494,17 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
               {listing.createdAt && <span style={{ marginLeft: 10, fontSize: 12, color: "var(--text-muted)" }}>Posted {timeAgo(listing.createdAt)}</span>}
               {/* View count: admins only for now */}
               {isAdmin(user) && !!listing.views && <span style={{ marginLeft: 10, fontSize: 12, color: "var(--text-muted)" }}>👁️ {listing.views} {listing.views === 1 ? "view" : "views"}</span>}
-              <h1 style={{ fontSize: 24, margin: "12px 0 4px" }}>{listing.title}</h1>
+              {listing.titleEn ? (
+                <>
+                  {/* Arabic ad: English title first, the Arabic original under it */}
+                  <h1 style={{ fontSize: 24, margin: "12px 0 2px" }}>{listing.titleEn}</h1>
+                  <p dir="rtl" lang="ar" style={{ fontSize: 17, fontWeight: 700, color: "var(--text-muted)", margin: "0 0 6px", textAlign: "left" }}>
+                    {listing.title}
+                  </p>
+                </>
+              ) : (
+                <h1 style={{ fontSize: 24, margin: "12px 0 4px" }}>{listing.title}</h1>
+              )}
               <p style={{ color: "var(--navy)", fontWeight: 800, fontSize: 22, margin: "0 0 8px" }}>{formattedPrice(listing)}</p>
               <p style={{ color: "var(--text-muted)", fontSize: 14 }}>📍 {[listing.city, listing.location].filter(Boolean).join(" · ")}</p>
 
@@ -584,9 +594,29 @@ export default function ListingDetailClient({ preview }: { preview?: ListingPrev
                 <>
                   <hr style={{ margin: "20px 0", border: "none", borderTop: "1px solid var(--border)" }} />
                   <h3 style={{ fontSize: 16 }}>Description</h3>
-                  <p style={{ color: "var(--text-muted)", lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                    <Linkified text={listing.description} />
-                  </p>
+                  {listing.descriptionEn ? (
+                    <>
+                      {/* English (auto-translated) first, then the Arabic original */}
+                      <p style={{ margin: "6px 0 4px", fontSize: 12, fontWeight: 800, color: "#0369A1", letterSpacing: 0.3 }}>
+                        🌐 ENGLISH <span style={{ fontWeight: 600, color: "var(--text-muted)" }}>(auto-translated)</span>
+                      </p>
+                      <p style={{ color: "var(--text-muted)", lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 14px" }}>
+                        <Linkified text={listing.descriptionEn} />
+                      </p>
+                      <div style={{ borderTop: "1px dashed var(--border)", paddingTop: 10 }}>
+                        <p dir="rtl" lang="ar" style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 800, color: "#005744" }}>
+                          العربية (الأصل) · Arabic (original)
+                        </p>
+                        <p dir="rtl" lang="ar" style={{ color: "var(--text-muted)", lineHeight: 1.8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>
+                          <Linkified text={listing.description} />
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <p style={{ color: "var(--text-muted)", lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      <Linkified text={listing.description} />
+                    </p>
+                  )}
                 </>
               )}
 
