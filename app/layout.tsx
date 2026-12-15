@@ -26,7 +26,8 @@ const GA_MEASUREMENT_ID = "G-R9E3J40KXD";
 
 export const metadata: Metadata = isKsaConnectSite
   ? {
-      title: "MYKSA Connect — Saudi Classifieds, Restaurant Menus & Free Tools",
+      // Brand first, with the one-word spelling people type into Google ("myksaconnect")
+      title: "MYKSA Connect (myksaconnect) — Saudi Classifieds, Restaurant Menus & Free Tools",
       description:
         "MYKSA CONNECT helps expatriates and residents in Saudi Arabia find housing, cars, jobs, services, restaurants and free online tools for everyday life.",
       metadataBase: new URL("https://www.myksaconnect.com"),
@@ -50,7 +51,7 @@ export const metadata: Metadata = isKsaConnectSite
           "Find housing, cars, jobs, services, restaurants and useful free tools for life and work in Saudi Arabia.",
         type: "website",
         url: "https://www.myksaconnect.com",
-        siteName: "MYKSA CONNECT",
+        siteName: "MYKSA Connect",
         locale: "en_SA",
         images: [
           {
@@ -87,15 +88,29 @@ export const metadata: Metadata = isKsaConnectSite
       },
     };
 
+/** Every official MYKSA Connect page — tells Google they all belong to one brand. */
+const KSA_SAME_AS = [
+  "https://www.facebook.com/profile.php?id=61596940922151",
+  "https://www.instagram.com/myksaconnect",
+  "https://t.me/myksaconnect",
+  "https://www.youtube.com/@MYKSACONNECT",
+  "https://www.tiktok.com/@moa70391",
+  "https://play.google.com/store/apps/details?id=com.riyadhconnect.riyadh_connect",
+];
+/** All the ways people write the name, so Google stops "correcting" myksaconnect. */
+const KSA_ALT_NAMES = ["myksaconnect", "MYKSAConnect", "MYKSA-Connect", "MYKSA CONNECT", "myksaconnect.com", "KSA-Connect"];
+
 const ksaConnectSchema = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
       "@id": "https://www.myksaconnect.com/#organization",
-      name: "MYKSA CONNECT",
-      alternateName: "KSA-Connect",
+      name: "MYKSA Connect",
+      alternateName: KSA_ALT_NAMES,
       url: "https://www.myksaconnect.com",
+      logo: "https://www.myksaconnect.com/ksa-logo.png",
+      sameAs: KSA_SAME_AS,
       description:
         "Saudi Arabia classifieds, local services, restaurants and free digital tools for expatriates and residents.",
       areaServed: { "@type": "Country", name: "Saudi Arabia" },
@@ -104,7 +119,8 @@ const ksaConnectSchema = {
       "@type": "WebSite",
       "@id": "https://www.myksaconnect.com/#website",
       url: "https://www.myksaconnect.com",
-      name: "MYKSA CONNECT",
+      name: "MYKSA Connect",
+      alternateName: KSA_ALT_NAMES,
       description:
         "Saudi Arabia classifieds and free expat tools for housing, cars, services, work and everyday life.",
       publisher: { "@id": "https://www.myksaconnect.com/#organization" },

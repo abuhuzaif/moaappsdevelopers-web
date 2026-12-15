@@ -132,7 +132,7 @@ function sectionOf(l: Listing): string {
 const SOCIAL_LINKS = [
   {
     name: "Facebook",
-    href: "https://www.facebook.com/profile.php?id=61594787978208",
+    href: "https://www.facebook.com/profile.php?id=61596940922151", // new Page (the old one is locked)
     color: "#1877F2",
     path: "M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z",
   },
@@ -140,7 +140,15 @@ const SOCIAL_LINKS = [
     name: "Instagram",
     href: "https://www.instagram.com/myksaconnect",
     color: "#E4405F",
+    // Instagram's real colours are a gradient
+    bg: "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%)",
     path: "M12 7.3A4.7 4.7 0 1 0 12 16.7 4.7 4.7 0 0 0 12 7.3zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM12 4.6c2.4 0 2.7 0 3.6.1 2.4.1 3.6 1.3 3.7 3.7.1.9.1 1.2.1 3.6s0 2.7-.1 3.6c-.1 2.4-1.3 3.6-3.7 3.7-.9.1-1.2.1-3.6.1s-2.7 0-3.6-.1c-2.4-.1-3.6-1.3-3.7-3.7-.1-.9-.1-1.2-.1-3.6s0-2.7.1-3.6c.1-2.4 1.3-3.6 3.7-3.7.9-.1 1.2-.1 3.6-.1zM12 3c-2.4 0-2.7 0-3.7.1-3.3.1-5 1.9-5.2 5.2C3 9.3 3 9.6 3 12s0 2.7.1 3.7c.1 3.3 1.9 5 5.2 5.2 1 .1 1.3.1 3.7.1s2.7 0 3.7-.1c3.3-.1 5-1.9 5.2-5.2.1-1 .1-1.3.1-3.7s0-2.7-.1-3.7c-.1-3.3-1.9-5-5.2-5.2C14.7 3 14.4 3 12 3z",
+  },
+  {
+    name: "Telegram",
+    href: "https://t.me/myksaconnect",
+    color: "#229ED9",
+    path: "M21.9 4.3 18.7 19.5c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2 1.4 11.7c-1-.3-1.1-1 .2-1.5l18.9-7.3c.9-.3 1.7.2 1.4 1.4z",
   },
   {
     name: "YouTube",
@@ -156,13 +164,19 @@ const SOCIAL_LINKS = [
   },
 ] as const;
 
+// Same organisation (same @id) as the one in app/layout.tsx, so Google sees one brand.
 const ORGANIZATION_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": "https://www.myksaconnect.com/#organization",
   name: "MYKSA Connect",
+  alternateName: ["myksaconnect", "MYKSAConnect", "MYKSA-Connect", "MYKSA CONNECT", "myksaconnect.com", "KSA-Connect"],
   url: "https://www.myksaconnect.com",
   logo: "https://www.myksaconnect.com/ksa-logo.png",
-  sameAs: SOCIAL_LINKS.map((s) => s.href),
+  sameAs: [
+    ...SOCIAL_LINKS.map((s) => s.href),
+    "https://play.google.com/store/apps/details?id=com.riyadhconnect.riyadh_connect",
+  ],
 };
 
 function SocialIcons({ size = 40 }: { size?: number }) {
@@ -177,7 +191,7 @@ function SocialIcons({ size = 40 }: { size?: number }) {
           aria-label={`MYKSA Connect on ${s.name}`}
           title={s.name}
           className="mk-social-btn"
-          style={{ width: size, height: size, "--brand": s.color } as import("react").CSSProperties}
+          style={{ width: size, height: size, "--brand": s.color, "--bg": "bg" in s ? s.bg : s.color } as import("react").CSSProperties}
         >
           <svg viewBox="0 0 24 24" width={size * 0.5} height={size * 0.5} aria-hidden="true">
             <path fill="currentColor" d={s.path} />
@@ -520,13 +534,15 @@ export default function KsaConnectPage() {
 
           /* Social icons (final CTA + footer) */
           .mk-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+          /* Real brand colours: white logo on each network's own colour */
           .mk-social-btn {
             display: grid; place-items: center; border-radius: 50%;
-            color: #fff; background: rgba(255,255,255,.08);
-            border: 1px solid rgba(246,185,31,.55);
-            transition: background .18s ease, transform .18s ease, border-color .18s ease;
+            color: #fff; background: var(--bg, var(--brand));
+            border: 2px solid rgba(255,255,255,.9);
+            box-shadow: 0 4px 12px rgba(0,0,0,.18);
+            transition: transform .18s ease, box-shadow .18s ease;
           }
-          .mk-social-btn:hover { background: var(--brand); border-color: var(--brand); transform: translateY(-2px); }
+          .mk-social-btn:hover { transform: translateY(-2px) scale(1.06); box-shadow: 0 8px 18px rgba(0,0,0,.25); }
           .mk-follow { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
           /* Clean, compact selector for the 12 additional cities. The main 7 photo cards stay unchanged. */
           .mk-extra-cities-panel {
@@ -633,8 +649,7 @@ export default function KsaConnectPage() {
           .mk-follow p { margin: 0; font-size: 14px; color: rgba(255,255,255,.85); }
           .mk-footer-social { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 18px 0 6px; }
           .mk-footer-social strong { font-size: 13px; letter-spacing: .6px; text-transform: uppercase; color: #005744; }
-          .mk-footer-social .mk-social-btn { color: #0c1730; background: #fff; border-color: #d9e7e1; }
-          .mk-footer-social .mk-social-btn:hover { color: #fff; }
+          .mk-footer-social .mk-social-btn { border-color: #fff; }
           /* New KC logo in the header (replaces the old ✦ mark) */
           .mk-logo-img {
             width: 46px;
