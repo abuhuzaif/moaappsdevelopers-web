@@ -1,0 +1,82 @@
+/* Destination: app/tools/ksa-business-tax-calculator/tax.module.css */
+.wrap { max-width: 1100px; margin: 0 auto; padding: 16px 16px 48px; color: #1f2937; }
+.loading { padding: 80px 16px; text-align: center; color: #6b7280; }
+.notFound { padding: 100px 16px; text-align: center; }
+.notFound h1 { font-size: 56px; margin: 0; color: #005744; }
+.link { color: #005744; font-weight: 600; text-decoration: underline; }
+
+.adminBar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+.adminHidden { background: #fff7e0; border: 2px dashed #f6b91f; }
+.adminPublic { background: #e6f4f0; border: 2px solid #005744; }
+.adminBtn { background: #005744; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px;
+  font-weight: 600; cursor: pointer; }
+.adminBtn:disabled { opacity: .6; cursor: wait; }
+
+.hero { background: #005744; color: #fff; border-radius: 14px; padding: 28px 22px; margin-bottom: 16px;
+  border-bottom: 4px solid #f6b91f; }
+.hero h1 { margin: 0 0 8px; font-size: 28px; }
+.hero p { margin: 0; opacity: .92; }
+
+.warning { background: #fde8e8; border: 1px solid #f5b5b5; border-left: 6px solid #c0392b;
+  padding: 16px 18px; border-radius: 10px; margin-bottom: 16px;
+  font-size: 15px; line-height: 1.6; font-weight: 600; color: #9b1c1c;
+  box-shadow: 0 2px 8px rgba(192, 57, 43, 0.12); }
+.warning em { color: #7f1d1d; font-weight: 700; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.card h2 { font-size: 18px; margin: 0 0 14px; color: #005744; }
+.card h3 { font-size: 16px; margin: 0 0 8px; color: #005744; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 14px; }
+.field input { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+.field input:focus { outline: 2px solid #f6b91f; border-color: #f6b91f; }
+.field small { color: #6b7280; font-size: 12px; }
+.select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px;
+  background: #fff; color: #1f2937; }
+.select:focus { outline: 2px solid #f6b91f; border-color: #f6b91f; }
+.typeNote { background: #e6f4f0; border-left: 4px solid #005744; border-radius: 8px; padding: 10px 12px;
+  margin: -4px 0 16px; font-size: 13px; line-height: 1.55; color: #134e40; }
+.typeNote strong { color: #005744; }
+.check {display: flex; gap: 8px; align-items: center; font-size: 14px; }
+
+.row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0;
+  border-bottom: 1px dashed #e5e7eb; font-size: 14px; }
+.rowStrong { font-weight: 700; color: #005744; font-size: 16px; border-bottom: 2px solid #f6b91f; }
+.muted { color: #6b7280; font-size: 13px; margin: 8px 0 0; }
+.hr { border: 0; border-top: 1px solid #e5e7eb; margin: 16px 0; }
+
+.badgeLine { margin: 0 0 8px; }
+.badgeRed, .badgeGold, .badgeGrey { display: inline-block; padding: 6px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; }
+.badgeRed { background: #fdecec; color: #c0392b; }
+.badgeGold { background: #fff7e0; color: #8a6400; }
+.badgeGrey { background: #f1f5f9; color: #475569; }
+
+.prose { font-size: 15px; line-height: 1.7; }
+.prose p { margin: 0 0 10px; }
+.prose ul { margin: 0 0 10px; padding-left: 22px; }
+.prose li { margin-bottom: 6px; }
+
+.faq { display: flex; flex-direction: column; gap: 8px; }
+.faqItem { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; background: #fafafa; }
+.faqItem summary { cursor: pointer; font-weight: 700; color: #005744; font-size: 15px; }
+.faqItem[open] { background: #fff; border-color: #f6b91f; }
+.faqItem p { margin: 10px 0 0; font-size: 14px; line-height: 1.65; }
+
+.steps {margin: 0; padding-left: 20px; line-height: 1.8; font-size: 14px; }
+.links { margin: 0; padding-left: 20px; line-height: 1.9; font-size: 14px; }
+.links a { color: #005744; font-weight: 600; }
+.importantLabel { color: #c0392b; font-weight: 800; font-size: 16px; text-transform: uppercase;
+  letter-spacing: .3px; }
+
+.disclaimer { background: #fff7e0; border: 2px solid #f6b91f; border-left: 6px solid #c0392b;
+  border-radius: 12px; padding: 18px 20px; margin-top: 8px; color: #1f2937;
+  font-size: 16px; line-height: 1.7; }
+.disclaimerTitle { margin: 0 0 10px; font-size: 19px; font-weight: 800; color: #c0392b; }
+.disclaimer ul { margin: 0; padding-left: 22px; }
+.disclaimer li { margin-bottom: 6px; }
+.disclaimer strong { color: #111827; }

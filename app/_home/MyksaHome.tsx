@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import RestaurantSpotlight from "@/app/components/RestaurantSpotlight";
+import TaxCalculatorHomeCard from "@/components/TaxCalculatorHomeCard";
 import { collection, getDocs, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { db, signInWithGoogle, signOutUser } from "@/lib/firebase";
 import { useAuth } from "@/lib/useAuth";
@@ -884,6 +885,10 @@ export default function KsaConnectPage() {
             ))}
           </div>
         </section>
+
+        {/* KSA Business Tax Calculator — shows only when the admin has made the page public
+            (admins always see it, with a "Hidden" tag). */}
+        <TaxCalculatorHomeCard />
 
         <RestaurantSpotlight />
 

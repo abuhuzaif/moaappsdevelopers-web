@@ -1,0 +1,23 @@
+/* Destination: components/TaxCalculatorHomeCard.module.css */
+.wrap { width: 100%; box-sizing: border-box; margin: 18px 0; }
+.card { display: flex; align-items: center; gap: 16px; text-decoration: none; color: #fff;
+  background: linear-gradient(135deg, #005744 0%, #0a7a60 100%); border-radius: 16px;
+  padding: 18px 20px; border-bottom: 4px solid #f6b91f; box-shadow: 0 6px 18px rgba(0, 87, 68, .18);
+  transition: transform .15s ease, box-shadow .15s ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 87, 68, .25); }
+.icon { font-size: 40px; flex-shrink: 0; background: rgba(255,255,255,.12); border-radius: 12px;
+  width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+.text { flex: 1; min-width: 0; }
+.badge { display: inline-block; background: #f6b91f; color: #003b2e; font-size: 11px; font-weight: 800;
+  padding: 3px 8px; border-radius: 999px; letter-spacing: .4px; }
+.hiddenTag { display: inline-block; margin-left: 6px; background: #c0392b; color: #fff; font-size: 11px;
+  font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.title { margin: 6px 0 4px; font-size: 20px; font-weight: 800; color: #fff; }
+.desc { margin: 0; font-size: 14px; line-height: 1.5; opacity: .92; }
+.cta { flex-shrink: 0; background: #f6b91f; color: #003b2e; font-weight: 800; padding: 10px 16px;
+  border-radius: 10px; font-size: 14px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .card { flex-wrap: wrap; }
+  .icon { width: 52px; height: 52px; font-size: 32px; }
+  .cta { width: 100%; text-align: center; }
+}

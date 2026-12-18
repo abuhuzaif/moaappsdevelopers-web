@@ -4,6 +4,7 @@ import { db } from "@/lib/firebase";
 import { SEO_POSTS } from "@/lib/seoContent";
 import { CITIES, citySlug } from "@/lib/categories";
 import { categoryPagesForAd } from "@/lib/categoryPages";
+import { isTaxCalculatorPublic, TAX_CALCULATOR_PATH } from "@/lib/taxCalculatorVisibility";
 
 async function getBlogSlugs(): Promise<string[]> {
   try {
@@ -65,10 +66,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const isKsaConnectSite = process.env.SITE_MODE === "ksaconnect";
   if (isKsaConnectSite) {
     const base = "https://www.myksaconnect.com";
-    const [blogSlugs, listings, restaurantSlugs] = await Promise.all([
+    const [blogSlugs, listings, restaurantSlugs, taxCalculatorPublic] = await Promise.all([
       getBlogSlugs(),
       getActiveListings(),
       getRestaurantSlugs(),
+      isTaxCalculatorPublic(),
     ]);
     const seoSlugs = SEO_POSTS.map((post) => post.slug);
     const allBlogSlugs = [...new Set([...seoSlugs, ...blogSlugs])];
@@ -97,6 +99,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: `${base}/tools`, changeFrequency: "weekly", priority: 0.95 },
       { url: `${base}/tools/converters`, changeFrequency: "weekly", priority: 0.9 },
       ...TOOL_SLUGS.map((slug) => ({ url: `${base}/tools/${slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
+      // KSA Business Tax Calculator — only listed once the admin has made it public.
+      ...(taxCalculatorPublic
+        ? [{ url: `${base}${TAX_CALCULATOR_PATH}`, changeFrequency: "monthly" as const, priority: 0.9 }]
+        : []),
       ...CONVERTER_SLUGS.map((slug) => ({ url: `${base}/tools/${slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
       { url: `${base}/restaurants`, changeFrequency: "daily" as const, priority: 0.8 },
       ...restaurantSlugs.map((slug) => ({ url: `${base}/${slug}`, changeFrequency: "weekly" as const, priority: 0.75 })),
